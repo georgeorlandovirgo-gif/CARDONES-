@@ -19,7 +19,7 @@ export function Header() {
   const { count, setCartOpen } = useStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   return <>
-    <div className="announcement announcement-luxe"><span className="announcement-flag">🇯🇲</span><span>ROOTED IN JAMAICA · MADE WITH YOU IN MIND</span><span className="announcement-right">THE CARDONE’S BOTANICAL COLLECTION</span></div>
+    <div className="announcement announcement-luxe"><span className="announcement-flag">🇯🇲</span><span>{pathname?.replace(/\/$/,"")==="/accessories"?"ROOTED IN JAMAICA":"ROOTED IN JAMAICA · MADE WITH YOU IN MIND"}</span><span className="announcement-right">THE CARDONE’S BOTANICAL COLLECTION</span></div>
     <header className="header header-luxe"><div className="container header-inner">
       <button className="icon-button mobile-menu" onClick={() => setMobileOpen(v=>!v)} aria-expanded={mobileOpen} aria-controls="mobile-navigation" aria-label={mobileOpen?"Close menu":"Open menu"}>{mobileOpen?<X size={23}/>:<Menu size={23}/>}</button>
       <Link href="/" className="wordmark wordmark-luxe" onClick={() => setMobileOpen(false)} aria-label="Cardone's Products home"><span className="wordmark-leaf"><Leaf size={16} strokeWidth={1.4}/></span><span className="wordmark-name">CARDONE’S</span><span className="wordmark-sub"><i/>PRODUCTS<i/></span></Link>
