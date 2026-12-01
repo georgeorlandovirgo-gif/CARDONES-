@@ -11,6 +11,7 @@ const links = [
   { href: "/about", text: "Our story" },
   { href: "/faq", text: "Oil routines" },
   { href: "/testimonials", text: "Testimonials" },
+  { href: "/accessories", text: "Accessories" },
   { href: "/contact", text: "Contact" },
 ];
 export function Header() {
