@@ -7,7 +7,6 @@ export const ZIP_MAIL_RATE_SOURCE='https://jamaicapost.gov.jm/wp-content/uploads
 export const ZIP_MAIL_RATE_EFFECTIVE='2022-07-01';
 export const ZIP_MAIL_FIRST_10_LBS=10;
 export const ZIP_MAIL_EXTRA_POUND_JMD=50;
-export const ZIP_MAIL_EXTRA_COVERAGE_MAX_JMD=1500;
 export const ZIP_MAIL_BASE_RATES_JMD={
  post_to_post:500,
  post_to_door:850
@@ -26,13 +25,11 @@ export function calculateZipMailPostage(weightLbs:number,mode:ZipMailMode='post_
  // Convert the excess to charged whole pounds (each fraction counts as another pound).
  const chargeableExtraLbs=Math.ceil(additionalLbs);
  const extraPostageJmd=chargeableExtraLbs*ZIP_MAIL_EXTRA_POUND_JMD;
- const cardonesContributionJmd=Math.min(extraPostageJmd,ZIP_MAIL_EXTRA_COVERAGE_MAX_JMD);
- const additionalCustomerJmd=extraPostageJmd-cardonesContributionJmd;
+ const additionalCustomerJmd=extraPostageJmd;
  return {
   baseJmd,
   chargeableExtraLbs,
   extraPostageJmd,
-  cardonesContributionJmd,
   additionalCustomerJmd,
   customerPostageTotalJmd:baseJmd+additionalCustomerJmd,
   requiresCustomerApproval:additionalCustomerJmd>0
