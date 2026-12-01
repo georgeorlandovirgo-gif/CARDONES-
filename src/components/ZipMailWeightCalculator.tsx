@@ -15,7 +15,7 @@ export function ZipMailWeightCalculator(){
  const quote=weight.trim()&&Number.isFinite(lbs)&&lbs>0?calculateZipMailPostage(lbs,mode):null;
  return <section className="zip-owner-calc" aria-label="Zip Mail packed-weight postage calculator">
   <h4>Zip Mail packed-weight calculator (owner only)</h4>
-  <p>After packing an order, weigh the complete protected parcel. Enter its weight here to calculate the extra postage and Cardone’s contribution. The website invoices the selected Post Office-origin service’s standard postage (J$500 to a post office, or J$850 to a customer’s door).</p>
+  <p>After packing an order, weigh the complete protected parcel. Enter its weight here to calculate the additional postage payable by the customer. The website invoices the selected Post Office-origin service’s standard postage (J$500 to a post office, or J$850 to a customer’s door).</p>
   <label className="form-field">Zip Mail destination service
    <select value={mode} onChange={e=>setMode(e.target.value as ZipMailMode)}>
     <option value="post_to_post">Post Office → Post Office (J$500)</option>
@@ -28,9 +28,8 @@ export function ZipMailWeightCalculator(){
   {quote&&<div className="zip-owner-results" role="status">
    <p>Standard postage (up to {ZIP_MAIL_FIRST_10_LBS} lb): <strong>{jmd(quote.baseJmd)}</strong></p>
    <p>Additional charge ({quote.chargeableExtraLbs} lb): <strong>{jmd(quote.extraPostageJmd)}</strong></p>
-   <p>Cardone’s contribution: <strong>{jmd(quote.cardonesContributionJmd)}</strong></p>
    <p>Additional customer balance: <strong>{jmd(quote.additionalCustomerJmd)}</strong></p>
-   {quote.requiresCustomerApproval?<p className="status-note"><strong>Action required:</strong> Obtain customer approval of the additional {jmd(quote.additionalCustomerJmd)} and verify receipt before dispatch. Any supplementary charge must be handled and recorded separately; this calculator does not change the existing invoice or collect funds.</p>:<p className="status-note">No extra postage is payable by the customer under Cardone’s stated contribution policy.</p>}
+   {quote.requiresCustomerApproval?<p className="status-note"><strong>Action required:</strong> Contact the customer to confirm and obtain approval of the additional {jmd(quote.additionalCustomerJmd)} and verify receipt before dispatch. Any supplementary charge must be handled and recorded separately; this calculator does not change the existing invoice or collect funds.</p>:<p className="status-note">The standard prepaid postage covers this parcel.</p>}
   </div>}
   <p className="cart-caveat">Rates from Jamaica Post’s <a href={ZIP_MAIL_RATE_SOURCE} target="_blank" rel="noopener noreferrer">published sheet</a>, effective July 1, 2022. Confirm the current counter rate before shipping.</p>
  </section>;
