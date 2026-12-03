@@ -36,7 +36,7 @@ export default function AboutPage(){
    <div className="about-art about-art-photo" role="img" aria-label="Cardone’s botanical oil collection" style={{backgroundImage:"url("+assetUrl("/images/cardones-collection-campaign.webp")+")"}}/>
   </div></section>
   <section className="section about-story"><div className="container about-layout">
-   <div className="about-art about-art-photo" style={{backgroundImage:"linear-gradient(180deg,rgba(12,28,21,.05),rgba(12,28,21,.65)),url("+assetUrl("/images/cardones-lifestyle.webp")+")"}}><div className="about-art-ornament">✧</div><strong>JAMAICA</strong><small>OUR ROOTS · OUR IDENTITY</small></div>
+   <div className="about-art" style={{background:"#19372C",color:"#F8F5EC"}}><div className="about-art-ornament">✧</div><strong>JAMAICA</strong><small>OUR ROOTS · OUR IDENTITY</small></div>
    <div className="about-text"><span className="eyebrow">OUR ROOTS</span><h2>Proudly rooted <em>in Jamaica.</em></h2>
     <p>Jamaica is more than where our journey began. It is part of our identity.</p>
     <p>Our appreciation for natural ingredients, traditional care and the entrepreneurial spirit of our island continues to inspire the brand we are building.</p>
