@@ -1,0 +1,11 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+export const metadata: Metadata={title:"Frequently Asked Questions"};
+const faqs=[
+  ["Can I buy oils that say “Price on request”?","Contact Cardone’s for a confirmed price first. Only items with confirmed prices can be included on a payable invoice."],
+  ["How do I place an order?","Add available items, choose delivery and enter your name, address, telephone and email. Generate and save your invoice, pay by bank transfer, then upload proof and submit your order before closing the page. Cardone’s verifies the funds before processing and dispatch."],
+  ["Can I pay with a credit card online?","Online card payment is not yet enabled. Available arrangements are confirmed individually. We will never request your full card details by chat or email."],
+  ["Where do you deliver?","Free location drop-off is available in Hopewell, Sandy Bay and Lucea (Hanover), and Negril (Westmoreland). Choose Knutsford Express depot collection, Tara address delivery or office collection, or prepaid Zip Mail. Knutsford and Tara courier charges are paid separately on receipt; products must be prepaid. Zip Mail postage is paid with the products. Dispatch is Wednesday or Saturday after payment verification."],
+  ["Are these products medicines or hair-growth treatments?","No. The listed uses are cosmetic. Individual experiences vary; we do not claim our oils diagnose, cure, or treat medical conditions."],
+];
+export default function FaqPage(){return <><section className="page-hero"><div className="container"><span className="eyebrow">A LITTLE MORE GUIDANCE</span><h1>Frequently asked <em>questions.</em></h1><p>Help with orders, payment and delivery.</p></div></section><section className="section faq-section"><div className="container faq-layout"><div><span className="eyebrow">FREQUENTLY ASKED QUESTIONS</span><h2>We’re here<br/>to <em>help.</em></h2><p>Still looking for an answer? Visit our <Link href="/policies">delivery and returns information</Link> for more details.</p></div><div className="faq-list">{faqs.map(([q,a])=><details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></div></section></>}
