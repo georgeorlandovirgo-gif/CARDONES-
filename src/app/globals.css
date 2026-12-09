@@ -396,3 +396,8 @@ body{font-size:16px}input,select,textarea{font-size:16px!important}button,a,inpu
 .zip-owner-results>p:not(.status-note){display:flex;justify-content:space-between;gap:15px;margin:9px 0;font-size:13px}
 .zip-owner-results strong{white-space:nowrap}
 @media(max-width:480px){.zip-mail-subsidy{padding:12px}.zip-owner-calc{padding:16px}.zip-owner-results>p:not(.status-note){flex-wrap:wrap}}
+
+/* Keep mobile navigation anchored to the visible sticky header, not the document. */
+.header .mobile-nav{top:100%;z-index:1;max-height:calc(100vh - 160px);max-height:calc(100dvh - 160px);overflow-y:auto;overscroll-behavior:contain;box-shadow:0 12px 24px #15231826;padding-bottom:max(22px,env(safe-area-inset-bottom));}
+.header .mobile-nav a{min-height:48px;touch-action:manipulation;}
+.header .mobile-menu{touch-action:manipulation;}
