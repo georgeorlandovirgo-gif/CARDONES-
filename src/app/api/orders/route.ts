@@ -52,7 +52,7 @@ export async function POST(req:NextRequest){
    lines.push({productId:product.id,name:product.name,variantId:variant.id,size:variant.label,quantity:line.quantity,unitPriceJmd:variant.priceJmd});
   }
   if(unpriced)return failure('A product still needs a confirmed price. Contact Cardone’s before generating an invoice or paying.');
-  const reference=`CAR-${new Date().toISOString().slice(0,10).replace(/-/g,'')}-${randomBytes(5).toString('hex').toUpperCase()}`;
+  const reference=`CAR-${randomBytes(5).toString('hex').toUpperCase()}`;
   const token=randomBytes(32).toString('hex');
   const status='awaiting_payment';
   const res=await sb.from('store_orders').insert({
