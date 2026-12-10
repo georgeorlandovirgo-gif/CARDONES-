@@ -34,7 +34,7 @@ export function knowledgeAnswer(q:string,products:Product[]):KnowledgeAnswer|nul
  const named=blends.filter(b=>s.includes(normalizeQuestion(b.name).replace(/^the /,''))||s.includes(b.id.replace(/-/g,' ')));
  const pair=blends.filter(b=>ids.length>=2&&b.slugs.every(slug=>selected.some(p=>p.slug===slug)));
  if(/wash.day duo/.test(s))return answer('The Wash-Day Duo uses coconut oil before shampooing, followed by cleansing and conditioning, water-based leave-in on damp hair, and a few drops of castor oil on lengths and ends. Use at different stages rather than mixing.','/faq#blending');
- if((ids.includes('rosemary')&&/blend|mix|dilut|ratio|how|apply|use|scalp|drops/.test(s))||/botanical scalp|rosemary scalp blend/.test(s)){
+ if((ids.includes('rosemary')&&/blend|mix|dilut|ratio|apply|scalp|drops|how to use/.test(s))||/botanical scalp|rosemary scalp blend/.test(s)){
   const carrier=ids.includes('coconut')?'extra virgin coconut oil':'golden jojoba oil';
   const volume=s.match(/\b(5|10|15|30)\s*ml\b/);
   const n=volume?Number(volume[1]):10;
