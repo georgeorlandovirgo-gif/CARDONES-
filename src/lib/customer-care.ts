@@ -39,6 +39,8 @@ export function fallback(q:string,c:CareContext,history:readonly CareMessage[]=[
  if(privateOrRisky(q)&&(!/\b(?:track|tracking|order status|returns?|refund)\b/i.test(q)||/swallow|ingest|drink|severe|difficulty breathing|swelling|allerg|rash|burning|pregnan|baby|infant|child|toddler|eczema|acne|alopecia|hair loss|bald|hair growth/i.test(q))){const direct=safeReply(q,c);if(direct)return direct;}
  if(sensitive(q))return safeReply(q,c)!;
  const s=query.toLowerCase();
+ // Novel practical questions are not product-description or price requests. In guide mode, admit the limitation.
+ if(/\b(?:stain|spill|spilled|airplane|aeroplane|airport|flight|luggage|travel|refrigerat\w*|freez\w*|shelf life|expir\w*|rancid|smell|odour|odor|gift|birthday|temperature|storage|store it|changed colou?r)\b/i.test(query)&&!/\b(?:solid|harden|melt)\b/i.test(query))return guide('That is a practical product-care question. I do not have verified guidance for that specific situation in the offline guide. Please contact Cardone’s for product-specific advice.','/contact');
  const packaging=safeReply(query,c);if(/\b(?:bottles?|containers?|packaging|glass jars?)\b/i.test(query)&&/\b(?:empty|finished|finish|used up|run out|ran out|reuse|recycle|recycling|repurpose|dispose|disposal|throw away|refill|return|clean|wash|done)\b/i.test(query)&&packaging)return packaging;
  // Product-specific topics take priority over ambiguous words such as "bottle" or "how much".
  const specific=/\b(?:mix|blend|combine|ratio|ingredients?|pure|purity|organic|cold.pressed|benefits?|solid|harden|melt|how often|how long|how many drops|how to use|apply|application|research|evidence|routine|daily|weekly|tracking|track|returns?|privacy|credit card|debit card)\b/i.test(query);
