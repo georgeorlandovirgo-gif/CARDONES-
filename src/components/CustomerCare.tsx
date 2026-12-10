@@ -10,7 +10,7 @@ import {usePathname} from 'next/navigation';
 import {assetUrl} from '@/lib/asset-url';
 const portrait=assetUrl('/images/cara-portrait.webp');
 const demo=process.env.NEXT_PUBLIC_STORE_DEMO==='1';
-const prompts=['Which oil is suitable for dry hair?','How much is castor oil?','What are my delivery options?','How do I place an order?'];
+const prompts=['Which oil is suitable for dry hair?','Learn about each oil','What are my delivery options?','How do I place an order?'];
 type Line=CareMessage&{path?:string;mode?:CareReply['mode']};
 export function CustomerCare(){
  const pathname=usePathname();const products=useCatalog();const merchant=useMerchant();
