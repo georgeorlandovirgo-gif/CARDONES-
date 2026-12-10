@@ -19,6 +19,9 @@ const answer=(answer:string,path:string):KnowledgeAnswer=>({answer,path});
 const fmt=(n:number)=>Number(n.toFixed(2)).toString();
 export function knowledgeAnswer(q:string,products:Product[]):KnowledgeAnswer|null{
  const s=normalizeQuestion(q),ids=productIds(q),selected=products.filter(p=>ids.includes(p.id));
+ if(/^(?:learn about each oil|learn about (?:all|the) oils|tell me about each oil)[.! ]*$/.test(s)){
+  return answer(products.length?products.map(p=>{const routine=oilRoutines.find(o=>o.slug===p.slug);return p.name+' — '+(routine?.tag||p.description)+'. '+(p.variants.some(v=>v.available&&v.stockCount!==0&&v.priceJmd!==null)?'Listed for purchase.':'Coming soon or currently unavailable.');}).join('\n\n')+'\n\nWhich oil would you like to explore? Ask me about its benefits, routine or how to use it.':'Our catalogue is temporarily unavailable. You can explore the published oil routines.','/faq');
+ }
  const r=oilRoutines.find(o=>selected.some(p=>p.slug===o.slug));
  const p=selected[0],routinePath=r?'/faq#'+r.slug:'/faq';
  if(/\b(?:history|founded|established|started|start|begin|began|origin|story|founder|slogan|tagline|motto)\b/.test(s)&&(/cardone|business|brand|company|store|your|you|slogan|tagline|motto/.test(s)))return answer('Cardone’s Products began in Jamaica in 2021, sharing oils through personal recommendations and word of mouth. Our vision is high-quality oils for everyday hair and skin care. Our slogan is “Made with you in mind.”','/about');
