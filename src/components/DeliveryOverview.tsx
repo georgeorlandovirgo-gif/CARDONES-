@@ -1,0 +1,6 @@
+import Link from 'next/link';
+import {ZIP_MAIL_BASE_RATES_JMD as rates} from '@/lib/zip-mail';
+import {jmd} from '@/lib/money';
+export function DeliveryOverview({compact=false}:{compact?:boolean}){
+ return <section aria-label="Delivery options and charges" style={{border:'1px solid #d9cfb8',padding:compact?12:20,margin:'1rem 0',borderRadius:8,fontSize:compact?12:14,lineHeight:1.5}}><strong>Choose how you receive your order</strong><div style={{display:'grid',gap:8,margin:'10px 0'}}><div><strong>Free location drop-off — J$0</strong><br/>Hopewell, Sandy Bay, Lucea and Negril.</div><div><strong>Zip Mail — prepaid with your order</strong><br/>{jmd(rates.post_to_post)} post office to post office; {jmd(rates.post_to_door)} post office to door (up to 10 lb).</div><div><strong>Knutsford Express &amp; Tara — pay courier separately</strong><br/>Depot/office collection or Tara delivery to your address; courier fees are additional.</div></div><small>Wednesday and Saturday dispatch after payment verification. Delivery dates and coverage are confirmed separately. Extra postage may apply above 10 lb. <Link href="/policies#delivery">Delivery details</Link></small></section>;
+}
