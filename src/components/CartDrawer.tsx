@@ -1,5 +1,6 @@
 "use client";
 
+import {DeliveryOverview} from './DeliveryOverview';
 import Image from "next/image";
 import { assetUrl } from "@/lib/asset-url";
 import Link from "next/link";
@@ -25,7 +26,7 @@ export function CartDrawer() {
             <div className="cart-qty-row"><div className="qty-chooser"><button aria-label="Decrease quantity" onClick={()=>line.quantity===1?remove(line.productId,line.variantId):setQuantity(line.productId,line.variantId,line.quantity-1)}><Minus size={14}/></button><span>{line.quantity}</span><button aria-label="Increase quantity" onClick={()=>setQuantity(line.productId,line.variantId,line.quantity+1)} disabled={line.quantity>=20||(variant.stockCount!==null&&variant.stockCount!==undefined&&line.quantity>=variant.stockCount)}><Plus size={14}/></button></div><button className="remove-line" onClick={()=>remove(line.productId,line.variantId)} aria-label={`Remove ${product.name}`}><Trash2 size={17}/></button></div>
           </div>
         </div>})}</div>
-        <div className="cart-summary"><div className="cart-summary-line"><span>Priced items subtotal</span><strong>{jmd(subtotal)}</strong></div>{hasUnpriced&&<p className="cart-caveat">One or more items require a price quotation. Your final total will be confirmed before payment.</p>}<p className="cart-caveat">Delivery or pickup arrangements are confirmed separately. No online card charges are made.</p><Link href="/checkout" className="button button-dark full" onClick={()=>setCartOpen(false)}>Continue to checkout <ArrowRight size={17}/></Link><button className="text-button" onClick={()=>setCartOpen(false)}>Keep exploring</button></div>
+        <div className="cart-summary"><div className="cart-summary-line"><span>Priced items subtotal</span><strong>{jmd(subtotal)}</strong></div>{hasUnpriced&&<p className="cart-caveat">One or more items require a price quotation. Your final total will be confirmed before payment.</p>}<details style={{margin:"8px 0"}}><summary>Delivery options &amp; charges</summary><DeliveryOverview compact/></details><p className="cart-caveat">No online card charges are made.</p><Link href="/checkout" className="button button-dark full" onClick={()=>setCartOpen(false)}>Continue to checkout <ArrowRight size={17}/></Link><button className="text-button" onClick={()=>setCartOpen(false)}>Keep exploring</button></div>
       </>}
     </aside>
   </div>;

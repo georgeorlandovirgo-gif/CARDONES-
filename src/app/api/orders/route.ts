@@ -54,15 +54,16 @@ export async function POST(req:NextRequest){
   if(unpriced)return failure('A product still needs a confirmed price. Contact Cardone’s before generating an invoice or paying.');
   const reference=`CAR-${randomBytes(5).toString('hex').toUpperCase()}`;
   const token=randomBytes(32).toString('hex');
+  const trackingCode=randomBytes(32).toString('hex');
   const status='awaiting_payment';
   const res=await sb.from('store_orders').insert({
-   reference,invoice_upload_hash:createHash('sha256').update(token).digest('hex'),customer_name:x.name,email:x.email||null,phone:jamaicanPhone(x.phone),parish:x.parish,address:shipping.destination,
+   reference,tracking_hash:createHash('sha256').update(trackingCode).digest('hex'),invoice_upload_hash:createHash('sha256').update(token).digest('hex'),customer_name:x.name,email:x.email||null,phone:jamaicanPhone(x.phone),parish:x.parish,address:shipping.destination,
    fulfillment:'delivery',shipping_service:shipping.service,shipping_town:shipping.town||null,shipping_destination:shipping.destination,courier_fee_collect:shipping.courierCollect,notes:x.notes||null,lines,priced_subtotal_jmd:subtotal,
    has_unpriced:unpriced,status,delivery_fee_jmd:shipping.fee,payment_method:x.paymentMethod,receipt_path:null
   });
   if(res.error)return failure('Unable to generate the invoice. Please contact Cardone’s.',503);
   const publicConfig=publicSettings(config);
-  return NextResponse.json({ok:true,reference,token,issuedAt:new Date().toISOString(),customer:{name:x.name,email:x.email,phone:jamaicanPhone(x.phone),parish:x.parish},bank:publicConfig.payment.bank,pricedSubtotalJmd:subtotal,lines,deliveryFeeJmd:shipping.fee,shipping,message:'Invoice generated. Transfer the amount using this reference, then upload proof and submit your order.'},{status:201,headers:{'Cache-Control':'no-store'}});
+  return NextResponse.json({ok:true,reference,token,trackingCode,issuedAt:new Date().toISOString(),customer:{name:x.name,email:x.email,phone:jamaicanPhone(x.phone),parish:x.parish},bank:publicConfig.payment.bank,pricedSubtotalJmd:subtotal,lines,deliveryFeeJmd:shipping.fee,shipping,message:'Invoice generated. Transfer the amount using this reference, then upload proof and submit your order.'},{status:201,headers:{'Cache-Control':'no-store'}});
  }catch(e){
   if(e instanceof SecurityCheckError)return failure(e.message,400);
   const msg=e instanceof Error?e.message:'';
