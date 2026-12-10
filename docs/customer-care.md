@@ -1,0 +1,10 @@
+# Cardone’s Customer Care
+The chat is a built-in guide in static preview, and a real Workers AI-powered assistant on a configured production host. No model calls are made by default. It does not access orders, receipts, customer records or banking details, process refunds or store transcripts. Chat history is held in browser memory. Do not enter private data; pattern filtering is best-effort, not a guarantee of anonymization.
+
+## Activate on Cloudflare
+1. Deploy the existing Next.js app to a compatible Cloudflare Workers deployment (OpenNext adapter and compatibility testing are separate deployment tasks). Configure Supabase and existing store secrets.
+2. Apply migration 010 after existing migrations. This adds an atomic daily cap of 150 AI calls, plus existing per-IP rate limiting (six AI calls per hour). No database or live settings have been changed by this branch.
+3. Confirm the Cloudflare account is on the Workers Free plan. Cloudflare's free daily AI allowance is shared across the account; do not upgrade to paid usage if zero cost is required. The request cap is not an exact neuron meter.
+4. Set server-only CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN (least privilege Workers AI permission); set NEXT_PUBLIC_SITE_URL to the exact production origin, TRUSTED_CLIENT_IP_HEADER=cf-connecting-ip, and existing RATE_LIMIT_SECRET. Never put tokens in NEXT_PUBLIC variables or commit them.
+5. Set CARDONES_AI_FREE_PLAN_CONFIRMED=true and CARDONES_AI_ENABLED=true only after verifying the account plan. Disable either flag to stop AI calls. Uses the fixed Llama 3.1 8B FP8 fast model; no paid-provider failover. Quota errors, missing configuration and provider errors return the built-in guide.
+6. Test live product availability, pricing, paused ordering, local delivery, privacy, mobile UI, provider errors and free quota before launch. Confirm the merchant WhatsApp in the existing dashboard. The assistant is deliberately hidden on checkout and admin pages to avoid sensitive information exposure. It provides links to checkout guidance but cannot manage orders. Owner UI controls and authenticated order tracking are future work.
