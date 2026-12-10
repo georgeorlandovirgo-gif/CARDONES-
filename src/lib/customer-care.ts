@@ -1,7 +1,8 @@
+import {knowledgeAnswer,relevantFacts,contextualQuestion,productIds} from './care-knowledge';
 import type {Product} from './catalog';
 import {ZIP_MAIL_BASE_RATES_JMD as rates} from './zip-mail';
 export type CareMessage={role:'user'|'assistant';content:string};
-export type CareContext={products:Product[];live:boolean;paused:boolean;delivery?:boolean};
+export type CareContext={products:Product[];live:boolean;paused:boolean;delivery?:boolean;preview?:boolean};
 export type CareReply={answer:string;mode:'guide'|'ai';path?:string};
 const money=(n:number)=>'J$'+n.toLocaleString('en-JM');
 export function sensitive(s:string){return /\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b|(?:\d[\s()+.-]*){7,}|\bCAR-[A-F0-9]{10}\b|\b(?:password|passcode|otp|account number|transaction id|receipt number|my address|i live at|my name is)\b/i.test(s);}
@@ -16,28 +17,33 @@ export function safeReply(q:string,c:CareContext):CareReply|null{
  if(/refund|complaint|damaged|broken|missing|wrong order|track|where is my order|order status|verify my payment|payment verified|already paid|human|speak to|whatsapp|contact/.test(s))return guide('Our team can help with your specific enquiry privately. Payment is only confirmed after Cardone’s independently verifies cleared funds. Please use our contact page; do not post your receipt or personal details here.','/contact');
  if(/deliver|shipping|courier|zip\s*mail|knutsford|tara|dispatch|drop.?off|post office/.test(s))return guide('Free location drop-off: Hopewell, Sandy Bay, Lucea and Negril. Zip Mail prepaid postage: '+money(rates.post_to_post)+' post office to post office, or '+money(rates.post_to_door)+' post office to door, up to 10 lb (coverage and final weight confirmed). Extra shipping may be charged for heavier parcels. Knutsford and Tara fees are paid separately to the courier. Dispatch is Wednesday or Saturday after payment verification; arrival dates are not guaranteed.'+(c.delivery===false?' Delivery is currently disabled.':''),'/policies');
  if(/price|cost|how much|available|stock|buy|purchase|bottle|sell/.test(s)){
-  const match=c.products.filter(p=>s.includes(p.name.toLowerCase())||s.split(/[^a-z0-9-]+/).includes(p.id.toLowerCase()));
-  const selected=match.length?match:c.products.filter(p=>available(p).length);
+  const ids=productIds(q);const match=c.products.filter(p=>ids.includes(p.id));
+  const selected=ids.length?match:c.products.filter(p=>available(p).length);
   const n=s.match(/\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s*(?:bottles|of|x)\b/);
   const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
   const qty=n?Number(n[1])||words.indexOf(n[1]):1;
-  if(!c.live)return guide('I cannot confirm current stock or prices right now. Please check the collection or contact our team before paying.','/shop');
+  if(!c.live&&!c.preview)return guide('I cannot confirm current stock or prices right now. Please check the collection or contact our team before paying.','/shop');
   const lines=selected.map(p=>{const vs=available(p);return p.name+': '+(vs.length?vs.map(v=>v.label+' — '+money(v.priceJmd!)+(qty>1&&qty<=20?' each; '+qty+' bottles '+money(qty*v.priceJmd!)+' before delivery':'')).join('; '):'Not currently available at a confirmed price');});
-  return guide((lines.join('\n')||'No products are currently available at a confirmed price.')+(c.paused?' Ordering is currently paused.':'')+' Delivery charges, if applicable, are separate.','/shop');
+  return guide((lines.join('\n')||'No products are currently available at a confirmed price.')+(c.preview?' Preview catalogue only; no real orders are accepted.':c.paused?' Ordering is currently paused.':'')+' Delivery charges, if applicable, are separate.','/shop');
  }
  if(/checkout|invoice|bank|transfer|pay|place.*order|how.*order/.test(s))return guide('Add an available product to your bag, select delivery and enter your details. Generate your invoice, transfer the amount using only the account shown on your invoice, upload proof, confirm the transaction ID, preview and submit. Cardone’s verifies the funds before dispatch.'+(c.paused?' Ordering is currently paused.':''),'/checkout');
  return null;
 }
-export function fallback(q:string,c:CareContext):CareReply{
- const direct=safeReply(q,c);if(direct)return direct;
- const s=q.toLowerCase();
- if(/dry|moistur|shine|castor|hair|scalp|routine|skin|oil|condition|blend/.test(s)){
- const p=c.products.find(p=>p.id==='castor'&&available(p).length);
- return guide('For dry hair lengths, start with a water-based leave-in conditioner on damp hair, then smooth a few drops of oil over the ends. '+(p&&c.live?'Castor oil is a rich conditioning option; start sparingly. ':'')+'For external use only. Patch test first and stop if irritation occurs. Would you like help with wash-day care or refreshing your hair between washes?','/faq');
- }
- if(/hello|hi|hey|good morning|good evening|good afternoon|wah gwaan|wagwan|wah gwan/.test(s))return guide('Welcome to Cardone’s! I can help with our oils, hair care routines, prices, delivery and ordering. What would you like to know?','/shop');
- return guide('I can help with product information, hair care routines, delivery, prices and ordering. I may need our team to answer that particular question. Please contact us if you need more help.','/contact');
+export function fallback(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply{
+ const query=contextualQuestion(q,history);
+ // Privacy, emergencies and medical queries always take precedence.
+ if(privateOrRisky(q)&&(!/\b(?:track|tracking|order status|returns?|refund)\b/i.test(q)||/swallow|ingest|drink|severe|difficulty breathing|swelling|allerg|rash|burning|pregnan|baby|infant|child|toddler|eczema|acne|alopecia|hair loss|bald|hair growth/i.test(q))){const direct=safeReply(q,c);if(direct)return direct;}
+ if(sensitive(q))return safeReply(q,c)!;
+ const s=query.toLowerCase();
+ // Product-specific topics take priority over ambiguous words such as "bottle" or "how much".
+ const specific=/\b(?:mix|blend|combine|ratio|ingredients?|pure|purity|organic|cold.pressed|benefits?|solid|harden|melt|how often|how long|how many drops|how to use|apply|application|research|evidence|routine|daily|weekly|tracking|track|returns?|privacy|credit card|debit card)\b/i.test(query);
+ if(specific){const knowledge=knowledgeAnswer(query,c.products);if(knowledge)return guide(knowledge.answer,knowledge.path);}
+ const direct=safeReply(query,c);if(direct)return direct;
+ const knowledge=knowledgeAnswer(query,c.products);if(knowledge)return guide(knowledge.answer,knowledge.path);
+ if(/^(?:hello|hi|hey|good morning|good evening|good afternoon|wah gwaan|wagwan|wah gwan)[!. ]*$/i.test(s.trim()))return guide('Welcome to Cardone’s! I’m Cara. Ask me about our oils, care routines, blends, prices, delivery or ordering.','/shop');
+ if(/^(?:thanks|thank you|ok|okay|great|perfect)[!. ]*$/i.test(s.trim()))return guide('You’re welcome! Let me know if you have another question.','/help');
+ return guide('I don’t have a reliable answer to that specific question in our published information. Could you tell me which product or aspect of your order you mean? If it is something outside our guide, our team can help.','/contact');
 }
-export function publicFacts(c:CareContext){
- return JSON.stringify({store:'Cardone’s Products, packaged in St. Elizabeth, Jamaica. Made with you in mind.',live:c.live,paused:c.paused,products:c.products.slice(0,12).map(p=>({name:p.name.slice(0,100),category:p.category,available:available(p).length>0,benefits:p.id==='castor'?['conditions dry hair','adds shine','softens dry skin']:[],variants:available(p).map(v=>({size:v.label.slice(0,60),priceJmd:v.priceJmd}))})),routine:'For dry lengths use water-based leave-in on damp hair, then a few drops of oil. Patch test first. External cosmetic use only. No medical or hair growth claims. Refer children, pregnancy, adverse reactions, complaints and order-specific enquiries to human team.',delivery:'Free Hopewell, Sandy Bay, Lucea, Negril. Zip Mail J$'+rates.post_to_post+' post-to-post or J$'+rates.post_to_door+' post-to-door up to 10 lb; extra weight may require additional payment. Knutsford/Tara courier fees separate. Dispatch Wednesday/Saturday after verified payment.',checkout:'Bag, delivery and contact details, invoice, bank transfer outside website, upload proof, confirm reference, preview, submit, independent bank verification. Never provide bank details.'});
+export function publicFacts(c:CareContext,q=''){
+ return JSON.stringify({knowledge:relevantFacts(q,c.products),store:'Cardone’s Products, packaged in St. Elizabeth, Jamaica. Made with you in mind.',live:c.live,paused:c.paused,products:c.products.slice(0,12).map(p=>({name:p.name.slice(0,100),category:p.category,available:available(p).length>0,benefits:p.id==='castor'?['conditions dry hair','adds shine','softens dry skin']:[],variants:available(p).map(v=>({size:v.label.slice(0,60),priceJmd:v.priceJmd}))})),routine:'For dry lengths use water-based leave-in on damp hair, then a few drops of oil. Patch test first. External cosmetic use only. No medical or hair growth claims. Refer children, pregnancy, adverse reactions, complaints and order-specific enquiries to human team.',delivery:'Free Hopewell, Sandy Bay, Lucea, Negril. Zip Mail J$'+rates.post_to_post+' post-to-post or J$'+rates.post_to_door+' post-to-door up to 10 lb; extra weight may require additional payment. Knutsford/Tara courier fees separate. Dispatch Wednesday/Saturday after verified payment.',checkout:'Bag, delivery and contact details, invoice, bank transfer outside website, upload proof, confirm reference, preview, submit, independent bank verification. Never provide bank details.'});
 }
