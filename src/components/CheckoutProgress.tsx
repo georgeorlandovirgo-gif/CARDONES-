@@ -1,0 +1,4 @@
+const steps=['Your details','Invoice','Payment proof','Review & submit'] as const;
+export function CheckoutProgress({step,complete=false}:{step:1|2|3|4;complete?:boolean}){
+ return <nav aria-label="Checkout progress" className="no-print"><ol style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:8,listStyle:'none',padding:0,margin:'1rem 0 2rem'}}>{steps.map((label,i)=><li key={label} aria-current={!complete&&step===i+1?'step':undefined} style={{textAlign:'center',fontSize:12,lineHeight:1.4,color:'#19372c'}}><span style={{display:'grid',placeItems:'center',width:34,height:34,margin:'0 auto 8px',borderRadius:'50%',background:complete||step>=i+1?'#15392d':'#ede9df',color:complete||step>=i+1?'#fff':'#19372c',border:'1px solid #b99a65',fontWeight:700}}>{complete||step>i+1?'✓':i+1}</span><strong>{label}</strong></li>)}</ol><p style={{fontSize:12,color:'#526159'}}>{complete?'Order submission complete':`Step ${step} of 4`}</p></nav>;
+}
