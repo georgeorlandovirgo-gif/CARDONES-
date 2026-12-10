@@ -1,4 +1,4 @@
-import {knowledgeAnswer,relevantFacts,contextualQuestion} from './care-knowledge';
+import {knowledgeAnswer,relevantFacts,contextualQuestion,productIds} from './care-knowledge';
 import type {Product} from './catalog';
 import {ZIP_MAIL_BASE_RATES_JMD as rates} from './zip-mail';
 export type CareMessage={role:'user'|'assistant';content:string};
@@ -17,8 +17,8 @@ export function safeReply(q:string,c:CareContext):CareReply|null{
  if(/refund|complaint|damaged|broken|missing|wrong order|track|where is my order|order status|verify my payment|payment verified|already paid|human|speak to|whatsapp|contact/.test(s))return guide('Our team can help with your specific enquiry privately. Payment is only confirmed after Cardone’s independently verifies cleared funds. Please use our contact page; do not post your receipt or personal details here.','/contact');
  if(/deliver|shipping|courier|zip\s*mail|knutsford|tara|dispatch|drop.?off|post office/.test(s))return guide('Free location drop-off: Hopewell, Sandy Bay, Lucea and Negril. Zip Mail prepaid postage: '+money(rates.post_to_post)+' post office to post office, or '+money(rates.post_to_door)+' post office to door, up to 10 lb (coverage and final weight confirmed). Extra shipping may be charged for heavier parcels. Knutsford and Tara fees are paid separately to the courier. Dispatch is Wednesday or Saturday after payment verification; arrival dates are not guaranteed.'+(c.delivery===false?' Delivery is currently disabled.':''),'/policies');
  if(/price|cost|how much|available|stock|buy|purchase|bottle|sell/.test(s)){
-  const match=c.products.filter(p=>s.includes(p.name.toLowerCase())||s.split(/[^a-z0-9-]+/).includes(p.id.toLowerCase()));
-  const selected=match.length?match:c.products.filter(p=>available(p).length);
+  const ids=productIds(q);const match=c.products.filter(p=>ids.includes(p.id));
+  const selected=ids.length?match:c.products.filter(p=>available(p).length);
   const n=s.match(/\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s*(?:bottles|of|x)\b/);
   const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
   const qty=n?Number(n[1])||words.indexOf(n[1]):1;
@@ -32,7 +32,7 @@ export function safeReply(q:string,c:CareContext):CareReply|null{
 export function fallback(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply{
  const query=contextualQuestion(q,history);
  // Privacy, emergencies and medical queries always take precedence.
- if(privateOrRisky(q)&&!/\b(?:track|tracking|order status|returns?|refund)\b/i.test(q)){const direct=safeReply(q,c);if(direct)return direct;}
+ if(privateOrRisky(q)&&(!/\b(?:track|tracking|order status|returns?|refund)\b/i.test(q)||/swallow|ingest|drink|severe|difficulty breathing|swelling|allerg|rash|burning|pregnan|baby|infant|child|toddler|eczema|acne|alopecia|hair loss|bald|hair growth/i.test(q))){const direct=safeReply(q,c);if(direct)return direct;}
  if(sensitive(q))return safeReply(q,c)!;
  const s=query.toLowerCase();
  // Product-specific topics take priority over ambiguous words such as "bottle" or "how much".
