@@ -35,7 +35,9 @@ const statuses=['new_request','pending','awaiting_payment','payment_submitted','
 export async function GET(req:NextRequest){
  try{
   const admin=await owner(req);if(!admin)return err('Owner access required.',403);
-  const section=new URL(req.url).searchParams.get('section')||'overview';const sb=db();
+  const section=new URL(req.url).searchParams.get('section')||'overview';
+  if(section==='identity')return NextResponse.json({ok:true},{headers:{'Cache-Control':'no-store'}});
+  const sb=db();
   if(section==='settings')return NextResponse.json({settings:await settings()});
   if(section==='products'){
    const [p,v]=await Promise.all([sb.from('store_products').select('*').order('sort_order'),sb.from('store_variants').select('*').order('sort_order')]);
