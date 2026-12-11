@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useId,useRef,useState} from 'react';
 import {readReceipt} from '@/lib/read-receipt';
-export function ReceiptUpload({demo,busy,onFile,onReference,onReady}:{demo:boolean;busy:boolean;onFile:(file:File|null)=>void;onReference:(reference:string)=>void;onReady:(ready:boolean)=>void}){
+export function ReceiptUpload({demo,ownerTest=false,busy,onFile,onReference,onReady}:{demo:boolean;ownerTest?:boolean;busy:boolean;onFile:(file:File|null)=>void;onReference:(reference:string)=>void;onReady:(ready:boolean)=>void}){
  const [reference,setReference]=useState(''),[reading,setReading]=useState(false),[checked,setChecked]=useState(false),[message,setMessage]=useState('');
  const [selectedName,setSelectedName]=useState('');
  const fileInput=useRef<HTMLInputElement|null>(null);
@@ -17,7 +17,7 @@ export function ReceiptUpload({demo,busy,onFile,onReference,onReady}:{demo:boole
   const acceptable=['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type)||(!file.type&&/\.(jpe?g|png|webp|pdf)$/i.test(file.name));
   if(!acceptable){setMessage('Choose a JPG, PNG, WebP or PDF receipt.');return;}
   onFile(file);setSelectedName(file.name);
-  if(demo){
+  if(demo&&!ownerTest){
    // A locally selected sample proves that the file-picker flow works in preview.
    // Never process real banking details in the public demo or run the heavy OCR reader here.
    edit('DEMO12345678');setChecked(true);onReady(true);
@@ -54,8 +54,8 @@ export function ReceiptUpload({demo,busy,onFile,onReference,onReady}:{demo:boole
  {demo&&<button type="button" className="button button-outline-dark" disabled={busy||reading} onClick={()=>void sample()}>Use a demo sample receipt</button>}
  {message&&<p role="status" aria-live="polite">{message}</p>}
  {reading&&<button type="button" className="text-button" onClick={manual}>Enter the number myself</button>}
- <label className="form-field">Bank transaction ID / receipt number *<input disabled={busy||reading} required={!demo} minLength={4} maxLength={100} value={reference} onChange={e=>edit(e.target.value)}/></label>
- <p>{demo?'The demo uses a test-only transaction reference and does not verify or transmit any payment.':'We will try to fill this from your upload. Correct it if needed. Use the bank-issued transaction ID, not your invoice number.'}</p>
- <label className="form-check"><input type="checkbox" required={!demo} disabled={busy||reading||!reference} checked={checked} onChange={e=>{setChecked(e.target.checked);onReady(e.target.checked);}}/><span>I checked that this transaction ID matches my receipt.</span></label>
+ <label className="form-field">Bank transaction ID / receipt number *<input disabled={busy||reading} required={!demo||ownerTest} minLength={4} maxLength={100} value={reference} onChange={e=>edit(e.target.value)}/></label>
+ <p>{ownerTest?'Check the extracted sample transaction reference, or enter it manually. No file leaves this device.':demo?'The demo uses a test-only transaction reference and does not verify or transmit any payment.':'We will try to fill this from your upload. Correct it if needed. Use the bank-issued transaction ID, not your invoice number.'}</p>
+ <label className="form-check"><input type="checkbox" required={!demo||ownerTest} disabled={busy||reading||!reference} checked={checked} onChange={e=>{setChecked(e.target.checked);onReady(e.target.checked);}}/><span>I checked that this transaction ID matches my receipt.</span></label>
  </>;
 }

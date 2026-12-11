@@ -4,6 +4,7 @@ import {DeliveryOverview} from '@/components/DeliveryOverview';
 import {BotCheck} from '@/components/BotCheck';
 import {CheckoutInvoice,type Invoice} from '@/components/CheckoutInvoice';
 import {FormEvent,useState,useEffect} from 'react';
+import {createClient} from '@supabase/supabase-js';
 import Link from 'next/link';
 import {ArrowRight,ShoppingBag} from 'lucide-react';
 import {useStore} from '@/components/StoreProvider';
@@ -16,7 +17,36 @@ import {jamaicanPhone} from '@/lib/commerce';
 import {ZIP_MAIL_BASE_RATES_JMD,ZIP_MAIL_RATE_SOURCE} from '@/lib/zip-mail';
 import {SAVED_CHECKOUT_CONTACT_KEY,readCheckoutContact,serializeCheckoutContact} from '@/lib/remember-checkout';
 export default function CheckoutPage(){
- const {lines,subtotal,hasUnpriced,clear}=useStore();const catalogue=useCatalog();const merchant=useMerchant();
+ const [mode,setMode]=useState<'checking'|'live'|'owner'|'denied'>('checking');
+ useEffect(()=>{
+  let active=true;
+  if(new URLSearchParams(window.location.search).get('ownerTest')!=='1'){setMode('live');return;}
+  async function verify(){
+   try{
+    const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if(!url||!key||process.env.NEXT_PUBLIC_STORE_DEMO==='1')throw Error();
+    const sb=createClient(url,key,{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session)throw Error();
+    const res=await fetch('/api/admin?section=identity',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
+    if(!res.ok)throw Error();
+    if(active)setMode('owner');
+   }catch{if(active)setMode('denied');}
+  }
+  void verify();return ()=>{active=false;};
+ },[]);
+ if(mode==='checking')return <section className="section"><div className="container"><p role="status">Preparing checkout…</p></div></section>;
+ if(mode==='denied')return <section className="section"><div className="container"><h1>Owner access required</h1><p>This test checkout is restricted to authorised store owners.</p><Link href="/admin">Return to owner login</Link></div></section>;
+ return <CheckoutForm ownerTest={mode==='owner'}/>;
+}
+function CheckoutForm({ownerTest}:{ownerTest:boolean}){
+ const cart=useStore();const catalogue=useCatalog();const merchant=useMerchant();
+ // Owner simulations use an isolated sample basket, never the customer's stored cart.
+ const sample=catalogue.flatMap(p=>p.variants.filter(v=>v.available&&v.priceJmd!==null).map(v=>({productId:p.id,variantId:v.id,quantity:1,price:v.priceJmd!}))).find(x=>x.productId==='castor');
+ const lines=ownerTest?(sample?[{productId:sample.productId,variantId:sample.variantId,quantity:1}]:[]):cart.lines;
+ const subtotal=ownerTest?(sample?.price??0):cart.subtotal;
+ const hasUnpriced=ownerTest?false:cart.hasUnpriced;
+ const clear=cart.clear;
  const [botToken,setBotToken]=useState(''),[botReset,setBotReset]=useState(0);
  const [invoice,setInvoice]=useState<Invoice|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState('');
  const [shipping,setShipping]=useState({service:'free_dropoff',town:'Hopewell',destination:''});
@@ -26,11 +56,12 @@ export default function CheckoutPage(){
  const [hasSavedDetails,setHasSavedDetails]=useState(false);
  const [saveNotice,setSaveNotice]=useState('');
  const detail=lines.map(line=>({line,match:(()=>{const p=catalogue.find(x=>x.id===line.productId);return p?{product:p,variant:p.variants.find(v=>v.id===line.variantId)}:null;})()})).filter(x=>x.match?.variant);
- const test=process.env.NEXT_PUBLIC_STORE_DEMO==='1';
+ const test=ownerTest||process.env.NEXT_PUBLIC_STORE_DEMO==='1';
  useEffect(()=>{setForm(f=>({...f,fulfillment:merchant.delivery?'delivery':'pickup',parish:merchant.availableParishes.includes(f.parish)?f.parish:merchant.availableParishes[0]||'St. Elizabeth'}));},[merchant.delivery,merchant.availableParishes]);
  useEffect(()=>{if(shipping.service==='free_dropoff')setForm(f=>({...f,parish:freeTowns[shipping.town as keyof typeof freeTowns]}));},[shipping.service,shipping.town]);
  // Saved contact details are optional and stored on this browser only.
  useEffect(()=>{
+  if(ownerTest){setForm(f=>({...f,name:'Test Customer',email:'test@example.invalid',phone:'8760000000'}));setShipping(s=>({...s,destination:'Sample meeting point'}));return;}
   try{
    const saved=readCheckoutContact(window.localStorage.getItem(SAVED_CHECKOUT_CONTACT_KEY));
    if(saved){
@@ -67,10 +98,10 @@ export default function CheckoutPage(){
   catch{setSaveNotice('Please clear this site’s saved data in your browser settings.');}
   setForm(current=>({...current,name:'',email:'',phone:''}));
  }
- async function submit(e:FormEvent){e.preventDefault();setError('');if(hasUnpriced){setError('Please contact Cardone’s to confirm prices before generating an invoice.');return;}if(!test&&!jamaicanPhone(form.phone)){setError('Enter a valid Jamaican telephone number.');return;}setLoading(true);try{const delivery=deliveryDetails(shipping,form.parish,merchant.deliveryFeeJmd);if(test){setInvoice({reference:'SAMPLE-NOT-PAYABLE',token:'',issuedAt:new Date().toISOString(),customer:{name:form.name,email:form.email,phone:form.phone,parish:form.parish},bank:null,pricedSubtotalJmd:subtotal,deliveryFeeJmd:delivery.fee,shipping:delivery,lines:detail.map(({line,match})=>({name:match!.product.name,size:match!.variant!.label,quantity:line.quantity,unitPriceJmd:match!.variant!.priceJmd}))});return;}const body=new FormData();body.set('botToken',botToken);body.set('order',JSON.stringify({...form,shipping,fulfillment:'delivery',paymentMethod:'bank_transfer',lines}));const r=await fetch('/api/orders',{method:'POST',body});const x=await r.json();if(!r.ok||!x.ok)throw Error(x.message||'Invoice could not be generated.');setInvoice(x);}catch(e){setError(e instanceof Error?e.message:'Unable to generate invoice.');}finally{setLoading(false);setBotToken('');setBotReset(n=>n+1);}}
- if(invoice)return <CheckoutInvoice invoice={invoice} demo={test} onSubmitted={clear}/>;
- return <section className="section checkout-section"><div className="container"><span className="eyebrow">YOUR CARDONE’S EXPERIENCE</span><h1>Checkout — bank transfer</h1><p className="checkout-intro">{test?'DEMO ONLY — no orders or payments are accepted.':'Choose delivery and enter your contact details to begin.'}</p>
- {lines.length>0&&<CheckoutProgress step={1}/>}{lines.length===0?<div className="success-receipt"><ShoppingBag size={42}/><h2>Your shopping bag is empty.</h2><Link className="button button-dark" href="/shop">Browse oils <ArrowRight size={17}/></Link></div>:
+ async function submit(e:FormEvent){e.preventDefault();setError('');if(hasUnpriced){setError('Please contact Cardone’s to confirm prices before generating an invoice.');return;}if(!test&&!jamaicanPhone(form.phone)){setError('Enter a valid Jamaican telephone number.');return;}setLoading(true);try{const delivery=deliveryDetails(shipping,form.parish,merchant.deliveryFeeJmd);if(test){setInvoice({reference:ownerTest?'TEST-'+crypto.randomUUID().slice(0,8).toUpperCase():'SAMPLE-NOT-PAYABLE',token:'',issuedAt:new Date().toISOString(),customer:{name:form.name,email:form.email,phone:form.phone,parish:form.parish},bank:null,pricedSubtotalJmd:subtotal,deliveryFeeJmd:delivery.fee,shipping:delivery,lines:detail.map(({line,match})=>({name:match!.product.name,size:match!.variant!.label,quantity:line.quantity,unitPriceJmd:match!.variant!.priceJmd}))});return;}const body=new FormData();body.set('botToken',botToken);body.set('order',JSON.stringify({...form,shipping,fulfillment:'delivery',paymentMethod:'bank_transfer',lines}));const r=await fetch('/api/orders',{method:'POST',body});const x=await r.json();if(!r.ok||!x.ok)throw Error(x.message||'Invoice could not be generated.');setInvoice(x);}catch(e){setError(e instanceof Error?e.message:'Unable to generate invoice.');}finally{setLoading(false);setBotToken('');setBotReset(n=>n+1);}}
+ if(invoice)return <CheckoutInvoice invoice={invoice} demo={test} ownerTest={ownerTest} onSubmitted={clear}/>;
+ return <section className="section checkout-section"><div className="container"><span className="eyebrow">YOUR CARDONE’S EXPERIENCE</span><h1>Checkout — bank transfer</h1><p className="checkout-intro">{ownerTest?'OWNER TEST MODE — simulated checkout only. No real orders or payments.':test?'DEMO ONLY — no orders or payments are accepted.':'Choose delivery and enter your contact details to begin.'}</p>
+ {lines.length>0&&<CheckoutProgress step={1}/>}{lines.length===0?<div className="success-receipt"><ShoppingBag size={42}/><h2>{ownerTest?'Import the priced castor oil product before testing.':'Your shopping bag is empty.'}</h2><Link className="button button-dark" href="/shop">Browse oils <ArrowRight size={17}/></Link></div>:
  <div className="checkout-layout"><form className="checkout-form" onSubmit={submit}>
  <h2>Delivery options</h2><DeliveryOverview compact/><label className="form-field">Delivery service<select value={shipping.service} onChange={e=>setShipping({...shipping,service:e.target.value,town:e.target.value==='free_dropoff'?'Hopewell':'',destination:''})}>{deliveryOptions.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>
  {shipping.service==='free_dropoff'&&<label className="form-field">Free drop-off town<select value={shipping.town} onChange={e=>{setShipping({...shipping,town:e.target.value});setForm({...form,parish:freeTowns[e.target.value as keyof typeof freeTowns]});}}>{Object.entries(freeTowns).map(([town,parish])=><option key={town} value={town}>{town} — {parish}</option>)}</select></label>}
@@ -88,7 +119,7 @@ export default function CheckoutPage(){
  <label className="form-field">Telephone / WhatsApp *<input type="tel" inputMode="tel" autoComplete="tel" required minLength={10} maxLength={30} value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label>
  <label className="form-field full">Email *<input required maxLength={150} type="email" autoComplete="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label>
  <label className="form-field full">Notes (optional)<textarea maxLength={600} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></label></div>
- <div className="remember-checkout">
+ {!ownerTest&&<div className="remember-checkout">
   <label className="form-check">
    <input type="checkbox" checked={rememberDetails} onChange={e=>setRememberPreference(e.target.checked)}/>
    <span><strong>Remember my details on this device</strong><small>Automatically fill in my name, telephone number and email next time. Optional; stored only in this browser, not in a customer account.</small></span>
@@ -96,11 +127,11 @@ export default function CheckoutPage(){
   {hasSavedDetails&&<button type="button" className="remember-forget" onClick={forgetSavedDetails}>Forget my saved details</button>}
   {saveNotice&&<p className="remember-message" role="status">{saveNotice}</p>}
   <p className="remember-privacy">Avoid saving personal details on a shared device. Payment proof, delivery instructions and consent choices are never remembered.</p>
- </div>
+ </div>}
  <h2>Pay by bank transfer</h2><p>Generate your invoice to view the amount and bank details. No payment is taken on this website.</p>{!test&&!merchant.payment.bankTransfer&&<p className="status-note">Bank-transfer invoicing is not available yet. Please contact Cardone’s.</p>}
  <label className="checkout-honeypot">Leave blank<input tabIndex={-1} autoComplete="off" value={form.website} onChange={e=>setForm({...form,website:e.target.value})}/></label>
  <label className="form-check"><input type="checkbox" checked={form.consent} required onChange={e=>setForm({...form,consent:e.target.checked})}/><span>I agree to be contacted about my request and understand no order is paid until independently confirmed.</span></label></>
- {merchant.paused&&!test&&<p className="status-note">Ordering is currently paused. You can continue browsing the collection.</p>}{error&&<p role="alert" className="status-note error">{error}</p>}
+ {merchant.paused&&!test&&<p className="status-note">Online ordering is temporarily unavailable. You can continue browsing the collection.</p>}{ownerTest&&<p className="status-note"><Link href="/admin">Exit owner test mode</Link> · One priced castor oil is used for this isolated test.</p>}{error&&<p role="alert" className="status-note error">{error}</p>}
  {!test&&<BotCheck action="invoice" onToken={setBotToken} reset={botReset}/>}
  <button className="button button-dark full" type="submit" disabled={loading||(!test&&(!botToken||!merchant.payment.bankTransfer||merchant.paused||hasUnpriced))}>{loading?'Generating invoice…':test?'Generate sample invoice':'Generate invoice'} <ArrowRight size={18}/></button>
  <p className="cart-caveat">{test?'No data is sent and no money is charged.':'All prices in Jamaican dollars. Products must be paid before dispatch. Zip Mail postage is prepaid; Knutsford and Tara courier charges are payable separately on receipt.'}</p>

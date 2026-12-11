@@ -89,3 +89,7 @@ Production deployments use dashboard-managed runtime variables and encrypted sec
 ### Owner password recovery
 
 Set Supabase Authentication → URL Configuration Site URL to `https://cardonesproducts.com` and add the exact redirect URL `https://cardonesproducts.com/admin/reset-password`. The owner login offers an email reset using PKCE; open the newest email link in the same browser that requested it. The recovery session uses separate storage and the backend checks the existing owner UID before password changes. Configure an approved Auth SMTP sender if the default Supabase email service cannot deliver to the owner. Disable public signups for this owner-only store. Test email delivery and reset before launch. Never commit SMTP credentials or recovery links.
+
+### Owner checkout simulation
+
+The owner dashboard Test checkout link opens `/checkout?ownerTest=1`. The page verifies the current session against the existing owner-only identity API before displaying an isolated one-item castor oil checkout. This is a client-side simulation: sample invoices are not payable, receipt reading remains local, and submission does not call order/payment APIs, create database records, send emails, or alter the real cart. Public checkout restrictions remain unchanged. It does not replace live integration tests of Turnstile, storage and order persistence.
