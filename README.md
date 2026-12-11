@@ -81,3 +81,7 @@ Apply migration 008 and configure Turnstile plus the trusted proxy header before
 
 ## Receipt transaction ID assistance
 The proof upload appears before the bank transaction ID field. JPEG/PNG/WebP images and the first two PDF pages are read on the customer’s device using self-hosted, version-locked Tesseract and PDF.js assets. One clearly labelled candidate fills the field; ambiguous or unreadable receipts fall back to manual entry. The customer must confirm the ID. No OCR result verifies payment or bypasses server safeguards. A built-in synthetic sample can be tested in the static preview without uploading real files. Build/dev pre-scripts prepare the reader assets from installed packages; keep these scripts enabled on the host. First use downloads the reader and English language model. Reading is bounded to 45 seconds with a manual-entry option.
+
+### Cloudflare deployment configuration
+
+Production deployments use dashboard-managed runtime variables and encrypted secrets. Keep the deploy command `npx wrangler deploy --keep-vars` and configure public Next.js variables in the build environment. Verify runtime settings and checkout safeguards after a fresh build before enabling sales.
