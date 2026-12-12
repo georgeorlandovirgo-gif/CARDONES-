@@ -4,10 +4,11 @@ export function proofType(bytes:Buffer){if(bytes.subarray(0,3).equals(Buffer.fro
 
 // Decode and re-encode images: a plausible file header alone is not sufficient.
 // PDFs remain private downloads; this is not a malware scanner or fraud detector.
-export async function prepareProof(bytes:Buffer){
+export async function prepareProof(bytes:Buffer,env?:import('./cloudflare-data').CardonesBindings){
  const type=proofType(bytes);
  if(type.mime==='application/pdf')return {bytes,...type};
- const {bindings}=await import('./cloudflare-store');
+
  const {transformImage}=await import('./cloudflare-images');
- return transformImage(bindings(),bytes,'receipt');
+ if(!env)throw Error('Image processing unavailable');
+ return transformImage(env,bytes,'receipt');
 }

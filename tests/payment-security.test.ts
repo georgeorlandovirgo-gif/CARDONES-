@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import sharp from 'sharp';
+import {imageTestBindings} from './image-binding-fixture';
 import {prepareProof,limitedForm} from '../src/lib/server/upload';
 import {verifyBot} from '../src/lib/server/bot-check';
 import type {NextRequest} from 'next/server';
 
 test('Images must decode, metadata is removed, and streaming requests enforce size caps',async()=>{
- await assert.rejects(prepareProof(Buffer.from([255,216,255,1,2,3])));
+ await assert.rejects(prepareProof(Buffer.from([255,216,255,1,2,3]),imageTestBindings));
  const png=await sharp({create:{width:100,height:100,channels:3,background:'white'}}).withMetadata().png().toBuffer();
- const proof=await prepareProof(png);assert.equal(proof.mime,'image/png');assert.equal((await sharp(proof.bytes).metadata()).exif,undefined);
+ const proof=await prepareProof(png,imageTestBindings);assert.equal(proof.mime,'image/png');assert.equal((await sharp(proof.bytes).metadata()).exif,undefined);
  const req=new Request('http://localhost',{method:'POST',headers:{'content-type':'multipart/form-data; boundary=test'},body:'x'.repeat(101)});
  await assert.rejects(limitedForm(req as unknown as NextRequest,100),/too large/);
 });

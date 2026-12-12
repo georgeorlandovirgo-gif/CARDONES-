@@ -31,7 +31,7 @@ export async function POST(req:NextRequest){
   if(files.length!==x.photos.length||files.length>3||files.some(f=>!(f instanceof File)||f.size>MAX_PHOTO_BYTES||f.size===0))return reply({message:'Add up to three valid photos, each no larger than 5 MB.'},400);
   const product=(await catalog()).find(p=>p.id===x.productId);if(!product)return reply({message:'Please choose a current Cardone’s product.'},400);
   const normalized:Buffer[]=[];
-  try{for(const file of files)normalized.push(await normalizeStoryPhoto(Buffer.from(await (file as File).arrayBuffer())));}catch{return reply({message:'One photo could not be read. Use still JPG, PNG or WebP photos, up to 5 MB and 25 megapixels each.'},400);}
+  try{for(const file of files)normalized.push(await normalizeStoryPhoto(Buffer.from(await (file as File).arrayBuffer()),bindings()));}catch{return reply({message:'One photo could not be read. Use still JPG, PNG or WebP photos, up to 5 MB and 25 megapixels each.'},400);}
   const id=randomUUID();const sb=d1();const photos=[];
   for(let i=0;i<normalized.length;i++){
    const path=`testimonials/${id}/${randomUUID()}.jpg`;
