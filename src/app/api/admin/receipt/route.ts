@@ -1,16 +1,15 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {z} from 'zod';
-import {db,owner} from '@/lib/server/store';
-export const runtime='nodejs';
+import {owner} from '@/lib/server/cloudflare-admin';
+import {d1,bindings} from '@/lib/server/cloudflare-store';
+import {privateDownload} from '@/lib/server/cloudflare-storage';
+export const runtime='nodejs';export const dynamic='force-dynamic';
 export async function GET(req:NextRequest){
  try{
-  if(!await owner(req))return NextResponse.json({error:'Owner only.'},{status:403});
-  const id=new URL(req.url).searchParams.get('orderId');
-  if(!z.string().uuid().safeParse(id).success)return NextResponse.json({error:'Invalid order reference.'},{status:400});
-  const sb=db();const {data,error}=await sb.from('store_orders').select('receipt_path').eq('id',id!).single();
-  if(error||!data?.receipt_path)return NextResponse.json({error:'Receipt not found.'},{status:404});
-  const signed=await sb.storage.from('cardones-receipts').createSignedUrl(data.receipt_path,60,{download:true});
-  if(signed.error||!signed.data?.signedUrl)return NextResponse.json({error:'Receipt temporarily unavailable.'},{status:503});
-  return NextResponse.json({url:signed.data.signedUrl},{headers:{'Cache-Control':'no-store'}});
- }catch{return NextResponse.json({error:'Unable to open receipt.'},{status:503});}
+ if(!await owner(req))return NextResponse.json({error:'Owner only.'},{status:403});
+ const id=req.nextUrl.searchParams.get('orderId');if(!z.string().uuid().safeParse(id).success)return NextResponse.json({error:'Invalid order.'},{status:400});
+ const row=await d1().prepare('SELECT receipt_path FROM store_orders WHERE id=?').bind(id!).first<{receipt_path:string|null}>();
+ if(!row?.receipt_path)return new Response('Receipt not found',{status:404});
+ return privateDownload(bindings(),'receipt',row.receipt_path);
+ }catch{return new Response('Receipt unavailable',{status:503,headers:{'Cache-Control':'no-store'}});}
 }

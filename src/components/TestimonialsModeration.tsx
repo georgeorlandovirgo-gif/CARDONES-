@@ -1,10 +1,9 @@
 'use client';
 import {useEffect,useState,useCallback} from 'react';
-import type {SupabaseClient} from '@supabase/supabase-js';
 import type {ModeratedStory} from '@/lib/testimonials';
-export function TestimonialsModeration({sb}:{sb:SupabaseClient}){
+export function TestimonialsModeration(){
  const [status,setStatus]=useState('pending'),[page,setPage]=useState(0),[stories,setStories]=useState<ModeratedStory[]>([]),[more,setMore]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
- const request=useCallback(async(body?:object)=>{const {data:{session}}=await sb.auth.getSession();if(!session)throw Error('Please sign in again.');const r=await fetch(`/api/admin/testimonials?status=${status}&page=${page}`,{method:body?'PATCH':'GET',headers:{Authorization:`Bearer ${session.access_token}`,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});const x=await r.json();if(!r.ok)throw Error(x.message||x.error||'Request failed.');return x;},[sb,status,page]);
+ const request=useCallback(async(body?:object)=>{const r=await fetch(`/api/admin/testimonials?status=${status}&page=${page}`,{method:body?'PATCH':'GET',headers:{...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});const x=await r.json();if(!r.ok)throw Error(x.message||x.error||'Request failed.');return x;},[status,page]);
  const refresh=useCallback(async()=>{setBusy(true);setMessage('');try{const x=await request();setStories(x.stories);setMore(x.hasMore);}catch(e){setMessage(e instanceof Error?e.message:'Unable to load stories.');}finally{setBusy(false);}},[request]);
  useEffect(()=>{void refresh();},[refresh]);
  async function moderate(id:string,next:string){setBusy(true);try{await request({id,status:next});await refresh();}catch(e){setMessage(e instanceof Error?e.message:'Unable to save.');}finally{setBusy(false);}}
