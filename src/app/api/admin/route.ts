@@ -5,6 +5,7 @@ import {d1,settings} from '@/lib/server/cloudflare-store';
 import {owner,saveSettings,saveProduct,seedProducts} from '@/lib/server/cloudflare-admin';
 import {loadCatalogue,jsonArray,sqliteBoolean} from '@/lib/server/cloudflare-data';
 import {verifyBankCredit,updateOrderStatus} from '@/lib/server/cloudflare-orders';
+import {issueBankApproval,consumeBankApproval} from '@/lib/server/bank-approval';
 import {parishes} from '@/lib/commerce';
 import { products } from '@/lib/catalog';
 export const runtime='nodejs';
@@ -41,7 +42,7 @@ export async function GET(req:NextRequest){
   const section=new URL(req.url).searchParams.get('section')||'overview';
   if(section==='identity')return NextResponse.json({ok:true},{headers:{'Cache-Control':'no-store'}});
   const sb=d1();
-  if(section==='settings')return NextResponse.json({settings:await settings()});
+  if(section==='settings')return NextResponse.json({settings:await settings()},{headers:{'Cache-Control':'no-store'}});
   if(section==='products'){
    return NextResponse.json(await loadCatalogue(sb,true),{headers:{'Cache-Control':'no-store'}});
   }
@@ -62,7 +63,7 @@ export async function POST(req:NextRequest){
  try{
   const admin=await owner(req);if(!admin)return err('Owner access required.',403);
   const raw=await req.json();const action=raw?.action;const sb=d1();
-  if(action==='saveSettings'){
+  if(action==='saveSettings'||action==='requestBankApproval'){
    const v=merchantSchema.safeParse(raw.settings);if(!v.success)return err('Please check the settings fields.');
    const next={...v.data};
    for(const field of ['phone','whatsapp'] as const){
@@ -77,8 +78,13 @@ export async function POST(req:NextRequest){
    if(!merged.store_paused&&!(merged.bank_enabled||merged.cod_enabled||merged.whatsapp_enabled))return err('Enable a payment method before opening the store.');
    if(!merged.store_paused&&!(merged.delivery_enabled||merged.pickup_enabled))return err('Enable delivery or pickup before opening.');
    const changed=Object.keys(next).filter(k=>JSON.stringify(next[k as keyof typeof next])!==JSON.stringify(prev[k as keyof typeof prev]));
-   // Bank fields stay locked until a separate step-up authentication mechanism is installed.
-   if(changed.some(k=>k.startsWith('bank_')))return err('Bank changes temporarily locked pending secure reauthentication setup.',403);
+   const bankChanged=changed.some(k=>k.startsWith('bank_'));
+   if(action==='requestBankApproval'){
+    if(!bankChanged)return err('No banking changes require approval.');
+    try{return NextResponse.json({approvalId:await issueBankApproval(sb,admin.id,prev,merged)},{headers:{'Cache-Control':'no-store'}});}
+    catch{return err('Bank approval unavailable or request limit reached. No changes saved.',503);}
+   }
+   if(bankChanged&&!await consumeBankApproval(sb,admin.id,raw.approvalId,raw.approvalCode,prev,merged))return err('Request and enter a valid banking approval code. No changes saved.',403);
    await saveSettings(sb,admin.id,next,prev,changed);
    return NextResponse.json({ok:true});
   }
