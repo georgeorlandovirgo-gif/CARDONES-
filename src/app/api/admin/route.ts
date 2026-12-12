@@ -66,6 +66,10 @@ export async function POST(req:NextRequest){
   if(action==='saveSettings'||action==='requestBankApproval'){
    const v=merchantSchema.safeParse(raw.settings);if(!v.success)return err('Please check the settings fields.');
    const next={...v.data};
+   // Empty optional form fields and SQL NULL represent the same unset value.
+   for(const field of ['phone','whatsapp','email','instagram','facebook','location','contact_hours','bank_name','bank_holder','bank_account','bank_branch','bank_type','bank_instructions','delivery_information','pickup_information','policies'] as const){
+    if(typeof next[field]==='string'&&next[field]!.trim()==='')next[field]=null;
+   }
    for(const field of ['phone','whatsapp'] as const){
     if(next[field]){const normalized=toPhone(next[field]!);if(!normalized)return err('Enter a valid Jamaican telephone number (876 or 658).');next[field]=normalized;}
    }
