@@ -3,10 +3,8 @@ import type {NextRequest} from 'next/server';
 import {createHash,createHmac} from 'node:crypto';
 import {requireBindings,loadSettings,loadCatalogue,takeRateSlot,consumeToken,type CardonesBindings} from './cloudflare-data';
 import {normalizeProduct,publicSettings,fallbackSettings,type MerchantSettings} from './store';
-// The OpenNext adapter is injected by the final runtime wiring. Until then, fail closed.
-let context: (()=>CardonesBindings)|undefined;
-export function configureCloudflareContext(resolve:()=>CardonesBindings){context=resolve;}
-export function bindings(){if(!context)throw Error('Cloudflare runtime adapter not installed');return requireBindings(context());}
+import {getCloudflareContext} from '@opennextjs/cloudflare';
+export function bindings(){return requireBindings(getCloudflareContext().env as unknown as CardonesBindings);}
 export function d1(){return bindings().CARDONES_DB;}
 export async function settings():Promise<MerchantSettings>{
  const row=await loadSettings(d1());

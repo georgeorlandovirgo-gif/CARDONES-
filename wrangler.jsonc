@@ -1,0 +1,55 @@
+{
+  "name": "cardones",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "cardones"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  },
+  "d1_databases": [
+    {
+      "binding": "CARDONES_DB",
+      "database_name": "cardones-production",
+      "database_id": "431e86ab-7f4b-496e-9b17-4d67e91e166a",
+      "migrations_dir": "cloudflare/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "CARDONES_PRODUCTS",
+      "bucket_name": "cardones-products"
+    },
+    {
+      "binding": "CARDONES_RECEIPTS",
+      "bucket_name": "cardones-receipts"
+    },
+    {
+      "binding": "CARDONES_TESTIMONIALS",
+      "bucket_name": "cardones-testimonials"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "routes": [
+    {
+      "pattern": "cardonesproducts.com",
+      "custom_domain": true
+    }
+  ],
+  "keep_vars": true
+}

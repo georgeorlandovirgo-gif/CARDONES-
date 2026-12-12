@@ -13,3 +13,7 @@ test-results/
 .next-dev
 
 public/receipt-reader/
+
+.open-next/
+.wrangler/
+.dev.vars*
