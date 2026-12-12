@@ -14,18 +14,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      # Migration branch needs a regenerated lockfile before production deployment.
-      - if: github.ref_name == 'cloudflare-migration'
-        run: npm install --ignore-scripts --no-audit --no-fund
-      - if: github.ref_name != 'cloudflare-migration'
-        run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
       - if: github.ref_name == 'cloudflare-migration'
         run: npm run build:cloudflare
-      - if: github.ref_name == 'cloudflare-migration'
-        uses: actions/upload-artifact@v4
-        with:
-          name: reviewed-lockfile
-          path: package-lock.json
