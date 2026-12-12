@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {createHmac} from 'node:crypto';
 import {z} from 'zod';
-import {db} from '@/lib/server/store';
+import {d1} from '@/lib/server/cloudflare-store';
 import {trackablePath} from '@/lib/traffic';
 export const dynamic='force-dynamic';
 export async function POST(req:NextRequest){
@@ -14,6 +14,6 @@ export async function POST(req:NextRequest){
  const data=z.object({event:z.string().uuid(),session:z.string().uuid(),path:z.string().max(180)}).strict().safeParse(JSON.parse(Buffer.concat(chunks).toString()));
  if(!data.success||!trackablePath(data.data.path))return empty();
  const x=data.data;const key=createHmac('sha256',process.env.TRAFFIC_SECRET).update(x.session).digest('hex');
- await db().rpc('record_cardones_view',{p_event:x.event,p_session:key,p_path:x.path.replace(/\/$/,'')||'/'});
+ await d1().prepare("INSERT INTO store_page_views(event_id,session_key,path) SELECT ?,?,? WHERE (SELECT count(*) FROM store_page_views WHERE session_key=? AND viewed_at>datetime('now','-1 day'))<120 ON CONFLICT(event_id) DO NOTHING").bind(x.event,key,x.path.replace(/\/$/,'')||'/',key).run();
  }catch{}return empty();
 }

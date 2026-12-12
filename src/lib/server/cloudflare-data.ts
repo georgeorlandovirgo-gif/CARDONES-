@@ -16,6 +16,7 @@ export interface Bucket {
  delete(key:string):Promise<void>;
 }
 export interface CardonesBindings {
+ AI?:{run(model:string,input:unknown):Promise<{response?:string}>};
  CARDONES_DB:Database;
  CARDONES_RECEIPTS:Bucket;
  CARDONES_PRODUCTS:Bucket;
