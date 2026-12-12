@@ -14,8 +14,10 @@ export interface Bucket {
  put(key:string,value:ArrayBuffer,options:{onlyIf:Headers;httpMetadata:{contentType:string;cacheControl:string}}):Promise<unknown|null>;
  get(key:string):Promise<{body:ReadableStream<Uint8Array>;size:number;httpMetadata?:{contentType?:string}}|null>;
  delete(key:string):Promise<void>;
+ list(options:{limit:number;cursor?:string}):Promise<{objects:{key:string;size:number;uploaded:Date}[];truncated:boolean;cursor?:string}>;
 }
 export interface CardonesBindings {
+ IMAGES?:{info(stream:ReadableStream<Uint8Array>):Promise<{format:string;width:number;height:number}>;input(stream:ReadableStream<Uint8Array>):{transform(options:{width:number;height:number;fit:'scale-down'}):{output(options:{format:'image/jpeg'|'image/png';quality?:number;anim:false}):Promise<{response():Response}>}}};
  AI?:{run(model:string,input:unknown):Promise<{response?:string}>};
  CARDONES_DB:Database;
  CARDONES_RECEIPTS:Bucket;

@@ -23,6 +23,10 @@ function checkSignature(bytes:Uint8Array,type:string){
 export async function putPrivate(env:CardonesBindings,kind:Kind,key:string,bytes:ArrayBuffer){
  validate(kind,key);
  if(!bytes.byteLength||bytes.byteLength>maximum||!checkSignature(new Uint8Array(bytes),mime(key)))throw Error('Invalid file');
+ // Reserve capacity before any object write; on ambiguous failures keep the reservation.
+ // Conservative 8 GB decimal cap leaves headroom below the account's free 10 GB-month.
+ const reserved=await env.CARDONES_DB.prepare("UPDATE store_storage_budget SET reserved_bytes=reserved_bytes+? WHERE id='main' AND ready=1 AND reserved_bytes+?<=8000000000").bind(bytes.byteLength,bytes.byteLength).run();
+ if(!reserved.success||reserved.meta.changes!==1)throw Error('Storage budget unavailable or reached');
  const saved=await bucket(env,kind).put(key,bytes,{onlyIf:new Headers({'If-None-Match':'*'}),httpMetadata:{contentType:mime(key),cacheControl:'private, no-store'}});
  if(!saved)throw Error('Object already exists or storage unavailable');
  return key;

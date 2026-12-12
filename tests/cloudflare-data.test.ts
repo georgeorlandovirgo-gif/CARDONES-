@@ -13,7 +13,7 @@ test('D1 serialization rejects malformed values',()=>{
 test('R2 helper rejects wrong bucket paths and invalid signatures, requests no overwrite',async()=>{
  let count=0;
  const bucket={put:async(_key:string,_value:ArrayBuffer,opts:{onlyIf:Headers})=>{count++;assert.equal(opts.onlyIf.get('If-None-Match'),'*');return {};},get:async()=>null,delete:async()=>{}};
- const env={CARDONES_RECEIPTS:bucket,CARDONES_PRODUCTS:bucket,CARDONES_TESTIMONIALS:bucket} as unknown as CardonesBindings;
+ const env={CARDONES_DB:{prepare:()=>({bind:()=>({run:async()=>({success:true,meta:{changes:1}})})})},CARDONES_RECEIPTS:bucket,CARDONES_PRODUCTS:bucket,CARDONES_TESTIMONIALS:bucket} as unknown as CardonesBindings;
  const key='CAR-ABCDEF1234/'+'a'.repeat(32)+'.pdf';
  const pdf=new TextEncoder().encode('%PDF-1.7').buffer;
  await assert.rejects(putPrivate(env,'product',key,pdf));

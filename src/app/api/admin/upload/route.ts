@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import {owner} from '@/lib/server/cloudflare-admin';
 import {bindings} from '@/lib/server/cloudflare-store';
+import {transformImage} from '@/lib/server/cloudflare-images';
 import {putPrivate} from '@/lib/server/cloudflare-storage';
 import {limitedForm} from '@/lib/server/upload';
 export const runtime='nodejs';
@@ -16,9 +17,9 @@ export async function POST(req:NextRequest){
   const png=buf.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex'));
   const webp=buf.toString('ascii',0,4)==='RIFF'&&buf.toString('ascii',8,12)==='WEBP';
   if(!jpg&&!png&&!webp)return NextResponse.json({error:'Only genuine JPEG, PNG or WebP images are accepted.'},{status:400});
-  const mime=jpg?'image/jpeg':png?'image/png':'image/webp';const ext=jpg?'jpg':png?'png':'webp';
+  const clean=await transformImage(bindings(),buf,'product');const ext=clean.ext;
   const path=`products/${randomUUID()}.${ext}`;
-  await putPrivate(bindings(),'product',path,Uint8Array.from(buf).buffer);
+  await putPrivate(bindings(),'product',path,Uint8Array.from(clean.bytes).buffer);
   return NextResponse.json({url:'/api/product-image?key='+encodeURIComponent(path)},{headers:{'Cache-Control':'no-store'}});
  }catch{return NextResponse.json({error:'Image upload unavailable.'},{status:503});}
 }
