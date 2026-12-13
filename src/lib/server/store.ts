@@ -1,27 +1,8 @@
 import {ZIP_MAIL_BASE_RATES_JMD} from '@/lib/zip-mail';
 import 'server-only';
 import {parishes,jamaicanPhone} from '@/lib/commerce';
-import { createClient } from '@supabase/supabase-js';
-import type { NextRequest } from 'next/server';
-import { createHash, createHmac } from 'node:crypto';
-import { products, type Product } from '@/lib/catalog';
-
-export function db() {
- const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
- const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
- if (!url || !key) throw new Error('Store database is not configured.');
- return createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
-}
-export async function owner(req: NextRequest) {
- const bearer=req.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
- if (!bearer) return null;
- const allowed=(process.env.ADMIN_USER_IDS || '').split(',').map(x=>x.trim()).filter(Boolean);
- if(!allowed.length) return null;
- const supabase=db();
- const {data:{user},error}=await supabase.auth.getUser(bearer);
- if(error || !user || !allowed.includes(user.id)) return null;
- return user;
-}
+import type {Product} from '@/lib/catalog';
+import {createHash} from 'node:crypto';
 export function toPhone(raw:string|null){return raw?jamaicanPhone(raw):null;}
 export type MerchantSettings = {
  available_parishes: string[]; phone: string | null; whatsapp: string | null; email: string | null;
@@ -40,11 +21,6 @@ export const fallbackSettings:MerchantSettings={
  delivery_fee_jmd:null,store_paused:true,bank_name:null,bank_holder:null,
  bank_account:null,bank_branch:null,bank_type:null,bank_instructions:null,policies:null
 };
-export async function settings():Promise<MerchantSettings>{
- const {data,error}=await db().from('store_settings').select('*').eq('id','main').single();
- if(error||!data)throw new Error('Merchant settings unavailable. Run database migration.');
- return {...fallbackSettings,...data};
-}
 export function publicSettings(s:MerchantSettings){
  // Bank account details are CUSTOMER-FACING only when the merchant enables transfer.
  return {availableParishes:s.available_parishes,phone:s.phone,whatsapp:s.whatsapp_enabled?s.whatsapp:null,email:s.email,
@@ -73,37 +49,4 @@ export function normalizeProduct(row:ProductRecord,variants:ProductRecord[]):Pro
  .map(v=>({id:String(v.id),label:String(v.label),ml:Number(v.ml),
  priceJmd:v.price_jmd===null?null:Number(v.price_jmd),available:row.id==='castor'&&v.available===true,stockCount:typeof v.stock_count==="number"?v.stock_count:null}))};
 }
-export async function catalog():Promise<Product[]> {
- const sb=db();const [p,v]=await Promise.all([
- sb.from('store_products').select('*').eq('active',true).order('sort_order'),
- sb.from('store_variants').select('*').order('sort_order')]);
- if(p.error||v.error)throw new Error('Catalogue database is unavailable.');
- if(!p.data?.length)return []; // An empty or fully hidden catalogue must never resurrect products.
- return p.data.map(row=>normalizeProduct(row,v.data||[]));
-}
-export async function rateLimit(req:NextRequest,scope="orders"){
- const secret=process.env.RATE_LIMIT_SECRET;
- if(!secret)throw new Error('RATE_LIMIT_SECRET must be configured before accepting orders.');
- const header=process.env.TRUSTED_CLIENT_IP_HEADER;
- if(!header||!['cf-connecting-ip','x-forwarded-for','x-real-ip'].includes(header))throw Error('Trusted proxy must be configured before accepting orders.');
- // The hosting proxy must overwrite this header, and direct origin access must be blocked.
- const ip=req.headers.get(header)?.split(',')[0]?.trim()||'';
- if(!ip)throw new Error('Unable to verify request origin.');
- const fingerprint=createHmac('sha256',secret).update(scope+':'+ip).digest('hex');
- const {data,error}=await db().rpc('take_cardones_order_slot',{p_fingerprint:fingerprint});
- if(error)throw new Error('Request protection unavailable.');
- if(!data)throw new Error('Too many order attempts. Please try later.');
-}
 export function signature(s:string){return createHash('sha256').update(s).digest('hex');}
-export async function rateLimitIdentity(scope:string,value:string){
- const secret=process.env.RATE_LIMIT_SECRET;if(!secret)throw Error('Request protection unavailable.');
- const fingerprint=createHmac('sha256',secret).update(scope+':'+value.trim().toLowerCase()).digest('hex');
- const {data,error}=await db().rpc('take_cardones_order_slot',{p_fingerprint:fingerprint});
- if(error)throw Error('Request protection unavailable.');
- if(!data)throw Error('Too many attempts. Please try later or contact Cardone’s.');
-}
-
-export async function consumeBotToken(token:string){
- const {data,error}=await db().rpc('consume_cardones_bot_token',{p_hash:createHash('sha256').update(token).digest('hex')});
- if(error||data!==true)throw Error('Security token already used or protection unavailable. Retry with a new security check.');
-}
