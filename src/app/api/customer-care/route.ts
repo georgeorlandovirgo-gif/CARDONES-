@@ -1,3 +1,4 @@
+import {getCloudflareContext} from '@opennextjs/cloudflare';
 import {NextRequest,NextResponse} from 'next/server';
 import {catalog,settings,rateLimit,db} from '@/lib/server/store';
 import {fallback,publicFacts,privateOrRisky,type CareContext,type CareMessage} from '@/lib/customer-care';
@@ -27,9 +28,7 @@ export async function POST(req:NextRequest){
   if(messages.some(m=>m.role==='user'&&privateOrRisky(m.content)))return guide('safety_gate');
   if(!context.live)return guide('catalogue_unavailable');
   if(process.env.CARDONES_AI_ENABLED!=='true'||process.env.CARDONES_AI_FREE_PLAN_CONFIRMED!=='true')return guide('activation_missing');
-  // Temporary bridge for the auto-configured OpenNext Worker; the migration branch uses the public adapter API.
-  const contextSymbol=Symbol.for('__cloudflare-context__');
-  const ai=(globalThis as unknown as Record<symbol,{env?:{AI?:{run(model:string,input:{messages:{role:string;content:string}[];max_tokens:number;temperature:number}):Promise<unknown>}}}|undefined>)[contextSymbol]?.env?.AI;
+  const ai=(getCloudflareContext().env as unknown as {AI?:{run(model:string,input:{messages:{role:string;content:string}[];max_tokens:number;temperature:number}):Promise<unknown>}}).AI;
   if(!ai||typeof ai.run!=='function')return guide('ai_binding_missing');
   let stage='rate_limit';
   try{
