@@ -2,6 +2,7 @@
 import {useState,useRef,useEffect,type FormEvent} from 'react';
 import Link from 'next/link';
 import {useCaraVoice} from './useCaraVoice';
+import {useCaraCloudVoice} from './useCaraCloudVoice';
 import {jamaicanQuestion} from '@/lib/cara-language';
 import {X,Send,Volume2,VolumeX,Mic,Square} from 'lucide-react';
 import {useCatalog} from './CatalogProvider';
@@ -23,8 +24,9 @@ export function CustomerCare(){
  const [voice,setVoice]=useState(false),[cards,setCards]=useState<string[]>([]),[qty,setQty]=useState(1),[shopNotice,setShopNotice]=useState('');
  const voiceAllowed=useRef(true);
  const v=useCaraVoice(q=>void send(q,true),setInput);
+ const cloud=useCaraCloudVoice(setInput);
  const speaking=v.status==='speaking';
- function stopVoice(){voiceAllowed.current=false;v.end();}
+ function stopVoice(){voiceAllowed.current=false;v.end();cloud.cancel();}
  const log=useRef<HTMLDivElement>(null);const field=useRef<HTMLInputElement>(null);const launcher=useRef<HTMLButtonElement>(null);
  const active=useRef<AbortController|null>(null);
  useEffect(()=>{if(open)field.current?.focus();},[open]);
@@ -32,7 +34,7 @@ export function CustomerCare(){
  useEffect(()=>()=>active.current?.abort(),[]);
  useEffect(()=>{if(pathname?.startsWith('/admin')||pathname?.startsWith('/checkout')){setOpen(false);active.current?.abort();stopVoice();}},[pathname]);
  async function send(raw:string,spoken=false){
-  const q=raw.trim().slice(0,700);if(!q||busy||active.current){if(spoken)v.end();return;} if(!spoken)v.end();voiceAllowed.current=true;setCards([]);setShopNotice('');
+  const q=raw.trim().slice(0,700);if(!q||busy||active.current){if(spoken)v.end();return;} if(!spoken)v.end();cloud.cancel();voiceAllowed.current=true;setCards([]);setShopNotice('');
   setInput('');
   const context={products,live:false,preview:demo,paused:merchant.paused,delivery:merchant.delivery};
   if(sensitive(q)){v.end();setLines(old=>[...old.slice(-18),{role:'assistant',content:'Please do not share private information here. Our team can help securely through the contact page.',path:'/contact',mode:'guide'}]);return;}
@@ -61,7 +63,7 @@ export function CustomerCare(){
  {busy&&<p className={styles.note}>Finding an answer…</p>}
  {!busy&&cards.length>0&&<div className={styles.shopping}><strong>Explore these oils</strong>{products.filter(p=>cards.includes(p.id)).map(p=><div key={p.id} className={styles.productCard}>{p.image&&<img src={assetUrl(p.image)} alt=""/>}<div><Link href={'/products/'+p.slug}>{p.name}</Link>{p.variants.map(variant=><div key={variant.id}><small>{variant.label} · {variant.available&&variant.stockCount!==0&&variant.priceJmd!==null?'J
  </div>
- <div className={styles.voiceControls}><button type="button" disabled={busy||!v.supported} aria-pressed={v.continuous} onClick={v.toggleContinuous}>{v.continuous?'End conversation':'Continuous conversation'}</button><button type="button" aria-pressed={v.muted} onClick={v.toggleMute}>{v.muted?'Unmute':'Mute'}</button><button type="button" disabled={busy||!lines.some(m=>m.role==='assistant')} onClick={()=>{const last=[...lines].reverse().find(m=>m.role==='assistant');if(last)v.speak(last.content);}}>Replay</button><label>Speed <select value={v.speed} onChange={e=>v.setSpeed(Number(e.target.value))}><option value={.8}>Slow</option><option value={.95}>Normal</option><option value={1.1}>Fast</option></select></label></div><p className={styles.voiceNotice} role="status">{v.notice||(v.status==='listening'?'Listening…':v.status==='processing'||busy?'Thinking…':speaking?'Speaking…':'Tap microphone to speak. Browser speech services may process audio. Cara does not save raw audio.')}</p><form className={styles.form} onSubmit={(e:FormEvent)=>{e.preventDefault();void send(input);}}><input ref={field} value={input} onChange={e=>setInput(e.target.value)} placeholder="Ask a question…" aria-label="Your question" maxLength={700} disabled={busy}/><button type="button" className={v.status==='listening'?styles.listening:undefined} disabled={busy||!v.supported} aria-label={v.status==='listening'?'Finish speaking':speaking?'Interrupt and speak':'Tap to speak'} onClick={()=>v.status==='listening'?v.finish():v.listen()}>{v.status==='listening'?<Square size={20}/>:<Mic size={20}/>}</button><button type="button" disabled={v.status==='idle'&&!v.continuous} aria-label="Cancel voice" onClick={stopVoice}><X size={19}/></button><button type="submit" disabled={busy||!input.trim()} aria-label="Send message"><Send size={19}/></button></form>
+ <div className={styles.voiceControls}>{cloud.enabled&&<button type="button" disabled={busy||cloud.state==='processing'} onClick={()=>{if(cloud.state==='recording'){cloud.finish();return;}if(!window.confirm('Use Cloudflare AI to transcribe a short recording? Cardone’s does not save raw audio.'))return;stopVoice();void cloud.start();}}>{cloud.state==='recording'?'Finish alternative recording':cloud.state==='processing'?'Transcribing…':'Alternative microphone'}</button>}<button type="button" disabled={busy||!v.supported||cloud.state!=='idle'} aria-pressed={v.continuous} onClick={v.toggleContinuous}>{v.continuous?'End conversation':'Continuous conversation'}</button><button type="button" aria-pressed={v.muted} onClick={v.toggleMute}>{v.muted?'Unmute':'Mute'}</button><button type="button" disabled={busy||!lines.some(m=>m.role==='assistant')} onClick={()=>{const last=[...lines].reverse().find(m=>m.role==='assistant');if(last)v.speak(last.content);}}>Replay</button><label>Speed <select value={v.speed} onChange={e=>v.setSpeed(Number(e.target.value))}><option value={.8}>Slow</option><option value={.95}>Normal</option><option value={1.1}>Fast</option></select></label></div><p className={styles.voiceNotice} role="status">{cloud.notice|| (cloud.state==='recording'?'Listening…':cloud.state==='processing'?'Transcribing…':'')||v.notice||(v.status==='listening'?'Listening…':v.status==='processing'||busy?'Thinking…':speaking?'Speaking…':'Tap microphone to speak. Browser speech services may process audio. Cara does not save raw audio.')}</p><form className={styles.form} onSubmit={(e:FormEvent)=>{e.preventDefault();void send(input);}}><input ref={field} value={input} onChange={e=>setInput(e.target.value)} placeholder="Ask a question…" aria-label="Your question" maxLength={700} disabled={busy}/><button type="button" className={v.status==='listening'?styles.listening:undefined} disabled={busy||!v.supported} aria-label={v.status==='listening'?'Finish speaking':speaking?'Interrupt and speak':'Tap to speak'} onClick={()=>v.status==='listening'?v.finish():v.listen()}>{v.status==='listening'?<Square size={20}/>:<Mic size={20}/>}</button><button type="button" disabled={v.status==='idle'&&!v.continuous&&cloud.state==='idle'} aria-label="Cancel voice" onClick={stopVoice}><X size={19}/></button><button type="submit" disabled={busy||!input.trim()} aria-label="Send message"><Send size={19}/></button></form>
  <footer className={styles.footer}><button type="button" onClick={()=>{active.current?.abort();stopVoice();setLines([]);setInput('');setCards([]);setShopNotice('');}} disabled={busy}>Clear chat</button>{wa?<a href={'https://wa.me/'+wa} target="_blank" rel="noopener noreferrer">Speak to our team</a>:<Link href="/contact">Speak to our team</Link>}</footer>
  </section>}</div>;
 }
