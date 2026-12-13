@@ -1,3 +1,4 @@
+import {fetchWithTimeout} from '@/lib/server/fetch-timeout';
 import {sendCustomerConfirmation} from '@/lib/server/customer-confirmation';
 import {verifyBot,SecurityCheckError} from '@/lib/server/bot-check';
 import {NextRequest,NextResponse} from 'next/server';
@@ -22,7 +23,7 @@ export async function POST(req:NextRequest){const reply=(x:unknown,status=200)=>
  if(!saved)try{await deletePrivate(bindings(),'receipt',path);}catch{/* reconcile unreferenced objects separately */}
  // Notify only after the proof and order submission are durably saved.
  if(saved===true&&process.env.RESEND_API_KEY&&process.env.ORDER_NOTIFICATION_EMAIL&&process.env.ORDER_FROM_EMAIL){
-  try{await fetch('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(4500),headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.ORDER_FROM_EMAIL,to:[process.env.ORDER_NOTIFICATION_EMAIL],subject:`Cardone's order submitted: ${x.reference}`,text:`Invoice ${x.reference} has been submitted with proof of bank transfer. Sign in to your owner dashboard to review the private proof and independently verify the funds before processing.`})});}catch{/* The persisted submission remains authoritative. */}
+  try{await fetchWithTimeout('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.ORDER_FROM_EMAIL,to:[process.env.ORDER_NOTIFICATION_EMAIL],subject:`Cardone's order submitted: ${x.reference}`,text:`Invoice ${x.reference} has been submitted with proof of bank transfer. Sign in to your owner dashboard to review the private proof and independently verify the funds before processing.`})},4500);}catch{/* The persisted submission remains authoritative. */}
  }
  const confirmationEmail=Boolean(saved===true&&order.email&&order.delivery_fee_jmd!==null&&x.trackingCode&&await sendCustomerConfirmation({...order,email:order.email,delivery_fee_jmd:order.delivery_fee_jmd,lines:JSON.parse(order.lines),courier_fee_collect:order.courier_fee_collect===1,reference:x.reference},x.trackingCode));
  return reply({ok:true,reference:x.reference,confirmationEmail,message:'Order submitted for processing. Your transfer is awaiting independent verification by Cardone’s.'});

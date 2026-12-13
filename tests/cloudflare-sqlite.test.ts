@@ -57,3 +57,25 @@ test('SQLite quota and bot-token admission enforce limits',async()=>{
  assert.equal(await consumeToken(adapter,hash),false);
  }finally{db.close();}
 });
+
+test('Tracking secrets are scoped to the correct order; shipping must be included in cleared amount',async()=>{
+ const {db,adapter}=fixture();try{
+ invoice(db,11);invoice(db,12);
+ const other='d'.repeat(64);
+ db.prepare('UPDATE store_orders SET tracking_hash=?,delivery_fee_jmd=500 WHERE id=?').run(other,id(12));
+ assert.equal(await trackOrder(adapter,ref(12),hash),null);
+ assert.equal(await trackOrder(adapter,ref(11),other),null);
+ assert.equal(await trackOrder(adapter,ref(12),'invalid'),null);
+ const t=await trackOrder(adapter,ref(12),other);
+ assert.equal(t?.status,'awaiting_payment');
+ assert.equal(Object.hasOwn(t||{},'invoice_upload_hash'),false);
+ assert.equal(Object.hasOwn(t||{},'tracking_hash'),false);
+ await assert.rejects(submitInvoice(adapter,{...proof(12),uploadHash:other}));
+ await assert.rejects(updateOrderStatus(adapter,'owner',id(12),'dispatched'));
+ assert.equal(await submitInvoice(adapter,proof(12)),true);
+ await assert.rejects(verifyBankCredit(adapter,{actor:'owner',id:id(12),credit:'TEST-CREDIT-12',amount:1800,note:''}));
+ await verifyBankCredit(adapter,{actor:'owner',id:id(12),credit:'TEST-CREDIT-12',amount:2300,note:''});
+ await assert.rejects(verifyBankCredit(adapter,{actor:'owner',id:id(12),credit:'TEST-CREDIT-13',amount:2300,note:''}));
+ assert.equal((await trackOrder(adapter,ref(12),other))?.status,'payment_verified');
+ }finally{db.close();}
+});
