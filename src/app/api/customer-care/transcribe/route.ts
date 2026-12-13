@@ -5,9 +5,11 @@ export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{'Cache-Control':'no-store'}});
 // Disabled by default: owner must confirm Cloudflare AI budget before enabling.
-export async function GET(){return reply({enabled:process.env.CARDONES_VOICE_TRANSCRIPTION_ENABLED==='true'&&process.env.CARDONES_AI_FREE_PLAN_CONFIRMED==='true'&&process.env.CARDONES_AI_ENABLED==='true'});}
+// Hard-disabled for the zero-additional-cost release; changing environment variables cannot activate billable audio.
+const cloudAudioApproved=():boolean=>false;
+export async function GET(){return reply({enabled:cloudAudioApproved()});}
 export async function POST(req:NextRequest){
- if(process.env.CARDONES_VOICE_TRANSCRIPTION_ENABLED!=='true'||process.env.CARDONES_AI_FREE_PLAN_CONFIRMED!=='true'||process.env.CARDONES_AI_ENABLED!=='true')return reply({error:'Alternative transcription is not enabled.'},503);
+ if(!cloudAudioApproved())return reply({error:'Alternative transcription is not enabled.'},503);
  try{
   if(req.headers.get('origin')!==new URL(process.env.NEXT_PUBLIC_SITE_URL||req.url).origin)return reply({error:'Invalid origin'},403);
   if(req.headers.get('x-cara-audio-consent')!=='yes')return reply({error:'Audio consent required'},403);
