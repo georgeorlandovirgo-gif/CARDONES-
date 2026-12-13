@@ -26,5 +26,5 @@ export function useCaraVoice(onQuestion:(q:string)=>void,onDraft:(q:string)=>voi
  }
  function toggleContinuous(){if(loop.current){end();return;}loop.current=true;setContinuous(true);listen();}
  function toggleMute(){mute.current=!mute.current;setMuted(mute.current);if(mute.current)end();}
- return {status,supported,playback,continuous,muted,speed,setSpeed,notice,highlight,listen,finish:()=>recognition.current?.stop(),end,speak,toggleContinuous,toggleMute};
+ return {status,supported,playback,continuous,muted,speed,setSpeed,notice,clearNotice:()=>setNotice(''),highlight,listen,finish:()=>recognition.current?.stop(),end,speak,toggleContinuous,toggleMute};
 }

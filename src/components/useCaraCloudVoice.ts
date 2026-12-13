@@ -3,12 +3,12 @@ import {useEffect,useRef,useState} from 'react';
 // Capture bounded mono PCM, not persistent MediaRecorder files. Use Web Audio to
 // produce a known-duration WAV that the server can validate before invoking AI.
 export function useCaraCloudVoice(onDraft:(q:string)=>void){
- const [enabled,setEnabled]=useState(false),[state,setState]=useState<'idle'|'recording'|'processing'>('idle'),[notice,setNotice]=useState('');
+ const [enabled,setEnabled]=useState(false),[state,setState]=useState<'idle'|'requesting'|'recording'|'processing'>('idle'),[notice,setNotice]=useState('');
  const generation=useRef(0),cleanup=useRef<(()=>void)|null>(null),finishRef=useRef<(()=>void)|null>(null),request=useRef<AbortController|null>(null),draft=useRef(onDraft);draft.current=onDraft;
- function cancel(){generation.current++;request.current?.abort();request.current=null;cleanup.current?.();cleanup.current=null;finishRef.current=null;setState('idle');}
+ function cancel(){generation.current++;request.current?.abort();request.current=null;cleanup.current?.();cleanup.current=null;finishRef.current=null;setState('idle');setNotice('');}
  useEffect(()=>{let live=true;fetch('/api/customer-care/transcribe',{cache:'no-store'}).then(r=>r.json()).then(x=>{if(live)setEnabled(x.enabled===true&&Boolean(navigator.mediaDevices?.getUserMedia)&&'AudioContext'in window);}).catch(()=>{});return()=>{live=false;generation.current++;request.current?.abort();cleanup.current?.();};},[]);
  async function start(){
-  if(!enabled)return;cancel();setNotice('');const token=generation.current;
+  if(!enabled)return;cancel();setNotice('');setState('requesting');const token=generation.current;
   let stream:MediaStream|undefined,ctx:AudioContext|undefined;
   try{
    stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
