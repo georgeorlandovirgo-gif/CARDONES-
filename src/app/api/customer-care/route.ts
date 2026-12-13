@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {catalog,settings,rateLimit,d1,bindings} from '@/lib/server/cloudflare-store';
 import {takeAiSlot} from '@/lib/server/cloudflare-data';
-import {fallback,publicFacts,privateOrRisky,type CareContext,type CareMessage} from '@/lib/customer-care';
+import {fallback,publicFacts,privateOrRisky,deliveryReply,type CareContext,type CareMessage} from '@/lib/customer-care';
 import {contextualQuestion} from '@/lib/care-knowledge';
 import {z} from 'zod';
 export const runtime='nodejs';
@@ -24,8 +24,9 @@ export async function POST(req:NextRequest){
   try{const [p,s]=await Promise.all([catalog(),settings()]);context={products:p,live:true,paused:s.store_paused,delivery:s.delivery_enabled};}catch{}
   const grounded=fallback(last.content,context,history);
   const guide=(reason:string)=>{console.info('Cara diagnostic',reason);return respond(grounded);};
-  // Only privacy and safety gates bypass the language model. A keyword match is not an intent decision.
+  // Privacy and safety gates and grounded delivery policy bypass the language model.
   if(messages.some(m=>m.role==='user'&&privateOrRisky(m.content)))return guide('safety_gate');
+  const shipping=deliveryReply(last.content,context,history);if(shipping)return respond(shipping);
   if(!context.live)return guide('catalogue_unavailable');
   if(process.env.CARDONES_AI_ENABLED!=='true'||process.env.CARDONES_AI_FREE_PLAN_CONFIRMED!=='true')return guide('activation_missing');
   const ai=bindings().AI;if(!ai)return guide('ai_binding_missing');
