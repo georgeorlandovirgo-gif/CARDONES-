@@ -4,7 +4,6 @@ import {DeliveryOverview} from '@/components/DeliveryOverview';
 import {BotCheck} from '@/components/BotCheck';
 import {CheckoutInvoice,type Invoice} from '@/components/CheckoutInvoice';
 import {FormEvent,useState,useEffect} from 'react';
-import {createClient} from '@supabase/supabase-js';
 import Link from 'next/link';
 import {ArrowRight,ShoppingBag} from 'lucide-react';
 import {useStore} from '@/components/StoreProvider';
@@ -23,13 +22,9 @@ export default function CheckoutPage(){
   if(new URLSearchParams(window.location.search).get('ownerTest')!=='1'){setMode('live');return;}
   async function verify(){
    try{
-    const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if(!url||!key||process.env.NEXT_PUBLIC_STORE_DEMO==='1')throw Error();
-    const sb=createClient(url,key,{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
-    const {data:{session}}=await sb.auth.getSession();
-    if(!session)throw Error();
-    const res=await fetch('/api/admin?section=identity',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
-    if(!res.ok)throw Error();
+    if(process.env.NEXT_PUBLIC_STORE_DEMO==='1')throw Error();
+    const res=await fetch('/api/admin?section=identity',{credentials:'same-origin',cache:'no-store'});
+    if(!res.ok||(await res.json()).ok!==true)throw Error();
     if(active)setMode('owner');
    }catch{if(active)setMode('denied');}
   }

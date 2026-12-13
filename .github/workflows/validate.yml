@@ -1,9 +1,11 @@
 name: Validate storefront
 on:
   push:
-    branches: [main]
+    branches: [main, cloudflare-migration]
   pull_request:
     branches: [main]
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest

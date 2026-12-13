@@ -2,10 +2,10 @@ import {verifyBot,SecurityCheckError} from '@/lib/server/bot-check';
 import {limitedForm} from '@/lib/server/upload';
 import {deliverySchema,deliveryDetails} from '@/lib/delivery';
 import { NextRequest,NextResponse } from 'next/server';
-import {randomBytes,createHash} from 'node:crypto';
+import {randomBytes,createHash,randomUUID} from 'node:crypto';
 import { z } from 'zod';
 import {parishes,jamaicanPhone} from '@/lib/commerce';
-import {catalog,db,rateLimit,consumeBotToken,rateLimitIdentity,settings,publicSettings} from '@/lib/server/store';
+import {catalog,d1,rateLimit,consumeBotToken,rateLimitIdentity,settings,publicSettings} from '@/lib/server/cloudflare-store';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const schema=z.object({
@@ -38,7 +38,7 @@ export async function POST(req:NextRequest){
 
   const all=await catalog();let subtotal=0,unpriced=false;
   const seen=new Set<string>();
-  const sb=db();
+  const sb=d1();
   const lines=[] as Array<{productId:string;name:string;variantId:string;size:string;quantity:number;unitPriceJmd:number|null}>;
   for(const line of x.lines){
    const key=`${line.productId}:${line.variantId}`;if(seen.has(key))return failure('Duplicate items in your bag.');seen.add(key);
@@ -46,9 +46,7 @@ export async function POST(req:NextRequest){
    const variant=product?.variants.find(v=>v.id===line.variantId);
    if(!product||!variant||!variant.available)return failure('A selected item is not currently available.');
    if(variant.priceJmd===null)unpriced=true;else subtotal+=variant.priceJmd*line.quantity;
-   const stock=await sb.from('store_variants').select('stock_count').eq('id',variant.id).single();
-   if(stock.error)return failure('Unable to verify stock. Please try again.',503);
-   if(stock.data?.stock_count!==null&&stock.data?.stock_count!==undefined&&stock.data.stock_count<line.quantity)return failure(`Insufficient inventory for ${product.name}.`);
+   if(variant.stockCount!=null&&variant.stockCount<line.quantity)return failure(`Insufficient inventory for ${product.name}.`);
    lines.push({productId:product.id,name:product.name,variantId:variant.id,size:variant.label,quantity:line.quantity,unitPriceJmd:variant.priceJmd});
   }
   if(unpriced)return failure('A product still needs a confirmed price. Contact Cardone’s before generating an invoice or paying.');
@@ -56,12 +54,11 @@ export async function POST(req:NextRequest){
   const token=randomBytes(32).toString('hex');
   const trackingCode=randomBytes(32).toString('hex');
   const status='awaiting_payment';
-  const res=await sb.from('store_orders').insert({
-   reference,tracking_hash:createHash('sha256').update(trackingCode).digest('hex'),invoice_upload_hash:createHash('sha256').update(token).digest('hex'),customer_name:x.name,email:x.email||null,phone:jamaicanPhone(x.phone),parish:x.parish,address:shipping.destination,
-   fulfillment:'delivery',shipping_service:shipping.service,shipping_town:shipping.town||null,shipping_destination:shipping.destination,courier_fee_collect:shipping.courierCollect,notes:x.notes||null,lines,priced_subtotal_jmd:subtotal,
-   has_unpriced:unpriced,status,delivery_fee_jmd:shipping.fee,payment_method:x.paymentMethod,receipt_path:null
-  });
-  if(res.error)return failure('Unable to generate the invoice. Please contact Cardone’s.',503);
+  const res=await sb.prepare(`INSERT INTO store_orders(id,reference,tracking_hash,invoice_upload_hash,customer_name,email,phone,parish,address,fulfillment,shipping_service,shipping_town,shipping_destination,courier_fee_collect,notes,lines,priced_subtotal_jmd,has_unpriced,status,delivery_fee_jmd,payment_method)
+  SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?
+  WHERE EXISTS(SELECT 1 FROM store_settings WHERE id='main' AND store_paused=0 AND delivery_enabled=1 AND bank_enabled=1 AND bank_name=? AND bank_holder=? AND bank_account=? AND EXISTS(SELECT 1 FROM json_each(available_parishes) WHERE value=?))
+  AND NOT EXISTS(SELECT 1 FROM json_each(?) AS item LEFT JOIN store_variants v ON v.id=json_extract(item.value,'$.variantId') LEFT JOIN store_products p ON p.id=v.product_id WHERE v.id IS NULL OR p.id IS NULL OR p.id<>json_extract(item.value,'$.productId') OR p.id<>'castor' OR p.active<>1 OR v.available<>1 OR v.price_jmd IS NULL OR v.price_jmd<>json_extract(item.value,'$.unitPriceJmd') OR (v.stock_count IS NOT NULL AND v.stock_count<json_extract(item.value,'$.quantity')))`).bind(randomUUID(),reference,createHash('sha256').update(trackingCode).digest('hex'),createHash('sha256').update(token).digest('hex'),x.name,x.email,jamaicanPhone(x.phone),x.parish,shipping.destination,'delivery',shipping.service,shipping.town||null,shipping.destination,shipping.courierCollect?1:0,x.notes||null,JSON.stringify(lines),subtotal,status,shipping.fee,x.paymentMethod,config.bank_name,config.bank_holder,config.bank_account,x.parish,JSON.stringify(lines)).run();
+  if(!res.success||res.meta.changes!==1)return failure('Prices, availability or store settings changed. Please refresh and try again.',409);
   const publicConfig=publicSettings(config);
   return NextResponse.json({ok:true,reference,token,trackingCode,issuedAt:new Date().toISOString(),customer:{name:x.name,email:x.email,phone:jamaicanPhone(x.phone),parish:x.parish},bank:publicConfig.payment.bank,pricedSubtotalJmd:subtotal,lines,deliveryFeeJmd:shipping.fee,shipping,message:'Invoice generated. Transfer the amount using this reference, then upload proof and submit your order.'},{status:201,headers:{'Cache-Control':'no-store'}});
  }catch(e){

@@ -24,7 +24,8 @@
     {
       "binding": "CARDONES_DB",
       "database_name": "cardones-production",
-      "database_id": "431e86ab-7f4b-496e-9b17-4d67e91e166a"
+      "database_id": "431e86ab-7f4b-496e-9b17-4d67e91e166a",
+      "migrations_dir": "cloudflare/migrations"
     }
   ],
   "r2_buckets": [
