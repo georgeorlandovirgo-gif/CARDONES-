@@ -18,5 +18,4 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
-      - if: github.ref_name == 'cloudflare-migration'
-        run: npm run build:cloudflare
+      - run: npm run build:cloudflare
