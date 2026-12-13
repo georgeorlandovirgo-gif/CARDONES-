@@ -7,10 +7,15 @@ function parse(s:string){return JSON.parse(new TextDecoder().decode(decode(s)));
 let cached:{issuer:string;until:number;keys:Key[]}|undefined;
 async function keys(issuer:string,refresh=false):Promise<Key[]>{
  if(!refresh&&cached?.issuer===issuer&&cached.until>Date.now())return cached.keys;
- const res=await fetch(issuer+'/cdn-cgi/access/certs',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)});
- if(!res.ok)throw Error('Keys unavailable');
- const data=await res.json() as {keys?:Key[]};
- if(!Array.isArray(data.keys)||!data.keys.length)throw Error('Keys unavailable');
+ // Use the standard HTTPS GET without framework-specific cache options.
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),8000);
+ let res:Response;
+ try{res=await fetch(issuer+'/cdn-cgi/access/certs',{redirect:'manual',headers:{Accept:'application/json','Cache-Control':'no-cache'},signal:controller.signal});}
+ catch(e){console.info('Owner signing keys diagnostic',e instanceof TypeError?'network_type_error':controller.signal.aborted?'timeout':'network_error');throw Error('Keys unavailable');}
+ finally{clearTimeout(timer);}
+ if(!res.ok){console.info('Owner signing keys diagnostic','http_status',res.status);throw Error('Keys unavailable');}
+ let data:{keys?:Key[]};try{data=await res.json();}catch{console.info('Owner signing keys diagnostic','invalid_json');throw Error('Keys unavailable');}
+ if(!Array.isArray(data.keys)||!data.keys.length){console.info('Owner signing keys diagnostic','empty_keyset');throw Error('Keys unavailable');}
  cached={issuer,until:Date.now()+300000,keys:data.keys};return data.keys;
 }
 export async function verifyAccessToken(token:string|null,config:Config,loadKeys=keys,now=Date.now()/1000){
