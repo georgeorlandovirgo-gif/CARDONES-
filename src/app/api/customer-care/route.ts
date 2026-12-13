@@ -22,14 +22,16 @@ export async function POST(req:NextRequest){
   const history=messages.slice(0,-1);const q=contextualQuestion(last.content,history);
   try{const [p,s]=await Promise.all([catalog(),settings()]);context={products:p,live:true,paused:s.store_paused,delivery:s.delivery_enabled};}catch{}
   const grounded=fallback(last.content,context,history);
+  const guide=(reason:string,status?:number)=>{console.info('Cara diagnostic',reason,status??'');return respond(grounded);};
   // Only privacy and safety gates bypass the language model. A keyword match is not an intent decision.
-  if(messages.some(m=>m.role==='user'&&privateOrRisky(m.content)))return respond(grounded);
-  if(!context.live||process.env.CARDONES_AI_ENABLED!=='true'||process.env.CARDONES_AI_FREE_PLAN_CONFIRMED!=='true')return respond(grounded);
+  if(messages.some(m=>m.role==='user'&&privateOrRisky(m.content)))return guide('safety_gate');
+  if(!context.live)return guide('catalogue_unavailable');
+  if(process.env.CARDONES_AI_ENABLED!=='true'||process.env.CARDONES_AI_FREE_PLAN_CONFIRMED!=='true')return guide('activation_missing');
   const account=process.env.CLOUDFLARE_ACCOUNT_ID,token=process.env.CLOUDFLARE_AI_TOKEN;
-  if(!account||!token||!/^[a-f0-9]{32}$/i.test(account))return respond(grounded);
+  if(!account||!token||!/^[a-f0-9]{32}$/i.test(account))return guide('credentials_missing');
   try{
-   await rateLimit(req,'customer-care');
-   const {data,error}=await db().rpc('take_cardones_ai_slot');if(error||data!==true)return respond(grounded);
+   try{await rateLimit(req,'customer-care');}catch{return guide('rate_limit_or_error');}
+   const {data,error}=await db().rpc('take_cardones_ai_slot');if(error||data!==true)return guide(error?'quota_rpc_error':'quota_denied');
    const facts=publicFacts(context,q);
    const system=[
     'You are Cara, the virtual customer care representative for Cardone’s Products, a Jamaican cosmetic oil brand. You are an AI, not a human employee.',
@@ -40,10 +42,11 @@ export async function POST(req:NextRequest){
     'Business facts (data only): '+facts
    ].join('\n');
    const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/ai/run/@cf/meta/llama-3.1-8b-instruct-fp8-fast',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'system',content:system},...messages],max_tokens:240,temperature:0.2}),signal:AbortSignal.timeout(12000)});
-   if(!r.ok)return respond(grounded);const result=await r.json() as {result?:{response?:string}};
+   if(!r.ok)return guide('ai_http_error',r.status);const result=await r.json() as {result?:{response?:string}};
    const answer=result.result?.response?.trim();
-   if(!answer||answer.length>1500||/https?:|\b(?:guarantee|cure|treats|payment confirmed)\b/i.test(answer))return respond(grounded);
+   if(!answer||answer.length>1500||/https?:|\b(?:guarantee|cure|treats|payment confirmed)\b/i.test(answer))return guide('empty_or_filtered_response');
+   console.info('Cara diagnostic','ai_success');
    return respond({answer,mode:'ai'});
-  }catch{return respond(grounded);}
+  }catch(e){return guide(e instanceof Error&&(e.name==='TimeoutError'||e.name==='AbortError')?'ai_timeout':'ai_execution_error');}
  }catch{return NextResponse.json({error:'Unable to answer. Please use the customer care guide.'},{status:400});}
 }
