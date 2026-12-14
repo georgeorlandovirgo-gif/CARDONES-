@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {businessContact} from "@/lib/business-contact";
+import {businessContact,businessEmailDirectory} from "@/lib/business-contact";
 import {useMerchant} from "@/components/MerchantProvider";
 import { ArrowUpRight, Instagram, Leaf } from "lucide-react";
 export function Footer() {
@@ -14,14 +14,13 @@ export function Footer() {
       <div><h4>Discover</h4><Link href="/shop">Shop all oils</Link><Link href="/about">Our story</Link><Link href="/testimonials">Customer testimonials</Link><Link href="/accessories">Accessories</Link><Link href="/faq">How to use our oils</Link></div>
       <div><h4>Help & information</h4><Link href="/policies#delivery">Delivery & pickup</Link><Link href="/policies#returns">Returns & exchanges</Link><Link href="/policies#privacy">Privacy</Link><Link href="/terms-and-conditions">Terms &amp; Conditions</Link><Link href="/help">Frequently asked questions</Link><Link href="/track-order">Track your order</Link></div>
       <div><h4>Let’s connect</h4><p>Questions about an oil or your order? Reach out to our team.</p>
-        <a href={`mailto:${businessContact.info}`}>{businessContact.info}</a>
-        <a href={`mailto:${businessContact.care}`}>Customer care: {businessContact.care}</a>
+        {businessEmailDirectory.map(item=><a key={item.email} href={`mailto:${item.email}`}>{item.email}</a>)}
         <a href={`tel:${businessContact.phone}`}>Call: {businessContact.phoneDisplay}</a>
         <a href={businessContact.whatsappUrl} rel="noopener noreferrer" target="_blank">WhatsApp: {businessContact.phoneDisplay}</a>
         <Link href="/contact">All business contact details</Link>
         {settings.instagram&&<a href={settings.instagram} rel="noopener noreferrer" target="_blank"><Instagram size={17}/> Instagram</a>}
         {settings.facebook&&<a href={settings.facebook} rel="noopener noreferrer" target="_blank">Facebook</a>}
-        {settings.location&&<p>{settings.location}</p>}</div>
+        <p>{businessContact.address}</p></div>
     </div>
     <div className="footer-bottom"><span>© {new Date().getFullYear()} Cardone’s Products. All rights reserved.</span><span>Crafted with care for Jamaica <span className="footer-spark">✦</span></span></div>
   </div></footer>;

@@ -9,7 +9,7 @@ export type PublicMerchant={
  payment:{bankTransfer:boolean;cash:boolean;whatsapp:boolean;bank:{name:string|null;holder:string|null;account:string|null;branch:string|null;type:string|null;instructions:string|null}|null};
  delivery:boolean;pickup:boolean;deliveryInformation:string|null;pickupInformation:string|null;deliveryFeeJmd:number|null;paused:boolean;policies:string|null;
 };
-const empty:PublicMerchant={availableParishes:[...parishes],phone:businessContact.phone,whatsapp:businessContact.whatsapp,email:businessContact.info,instagram:null,facebook:null,location:'St. Elizabeth, Jamaica',contactHours:null,
+const empty:PublicMerchant={availableParishes:[...parishes],phone:businessContact.phone,whatsapp:businessContact.whatsapp,email:businessContact.info,instagram:null,facebook:null,location:businessContact.address,contactHours:null,
  payment:{bankTransfer:false,cash:false,whatsapp:false,bank:null},delivery:true,pickup:true,deliveryInformation:null,pickupInformation:null,deliveryFeeJmd:ZIP_MAIL_BASE_RATES_JMD.post_to_post,paused:true,policies:null};
 const C=createContext<PublicMerchant>(empty);
 export const useMerchant=()=>useContext(C);

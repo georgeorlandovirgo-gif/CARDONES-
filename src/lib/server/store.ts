@@ -25,7 +25,7 @@ export const fallbackSettings:MerchantSettings={
 export function publicSettings(s:MerchantSettings){
  // Bank account details are CUSTOMER-FACING only when the merchant enables transfer.
  return {availableParishes:s.available_parishes,phone:businessContact.phone,whatsapp:businessContact.whatsapp,email:businessContact.info,
- instagram:s.instagram,facebook:s.facebook,location:s.location,contactHours:s.contact_hours,
+ instagram:s.instagram,facebook:s.facebook,location:businessContact.address,contactHours:s.contact_hours,
  payment:{bankTransfer:s.bank_enabled&&Boolean(s.bank_account&&s.bank_name&&s.bank_holder),
  cash:s.cod_enabled,whatsapp:s.whatsapp_enabled&&Boolean(s.whatsapp),
  bank:s.bank_enabled&&s.bank_account&&s.bank_name&&s.bank_holder?{
