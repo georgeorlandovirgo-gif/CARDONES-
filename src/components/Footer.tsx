@@ -18,7 +18,7 @@ export function Footer() {
         <a href={`mailto:${businessContact.care}`}>Customer care: {businessContact.care}</a>
         <a href={`tel:${businessContact.phone}`}>Call: {businessContact.phoneDisplay}</a>
         <a href={businessContact.whatsappUrl} rel="noopener noreferrer" target="_blank">WhatsApp: {businessContact.phoneDisplay}</a>
-        <Link href="/contact">All business contact details</Link>`} rel="noopener noreferrer" target="_blank">Chat on WhatsApp</a>}
+        <Link href="/contact">All business contact details</Link>
         {settings.instagram&&<a href={settings.instagram} rel="noopener noreferrer" target="_blank"><Instagram size={17}/> Instagram</a>}
         {settings.facebook&&<a href={settings.facebook} rel="noopener noreferrer" target="_blank">Facebook</a>}
         {settings.location&&<p>{settings.location}</p>}</div>
