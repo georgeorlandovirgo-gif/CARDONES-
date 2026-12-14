@@ -1,4 +1,5 @@
 export const businessContact={
+ address:'Woolwich, St. Elizabeth, Jamaica, W.I.',
  info:'info@cardonesproducts.com',
  orders:'orders@cardonesproducts.com',
  care:'care@cardonesproducts.com',
