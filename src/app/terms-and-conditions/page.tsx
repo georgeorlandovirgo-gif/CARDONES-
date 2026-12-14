@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
+import {businessContact} from '@/lib/business-contact';
 
 export const metadata:Metadata={
  title:"Terms and Conditions of Sale",
@@ -142,7 +143,7 @@ export default function TermsAndConditionsPage(){
    <div className="terms-notice"><strong>Important: external cosmetic use only.</strong><p>Unless a product is expressly labelled otherwise, Cardone’s oils are intended for external cosmetic application to hair and skin—not for ingestion, injection or internal use.</p><p>Nothing in these Terms excludes rights that cannot be lawfully excluded under Jamaica’s Consumer Protection Act, Electronic Transactions Act, Sale of Goods Act or other applicable laws.</p></div>
    <nav className="terms-jump" aria-label="Terms and conditions sections"><strong>On this page</strong><ol>{sections.map((section,i)=><li key={section.title}><a href={'#terms-'+(i+1)}>{section.title}</a></li>)}</ol></nav>
    <div className="terms-body">{sections.map((section,i)=><section className="terms-article" id={'terms-'+(i+1)} key={section.title}><h2>{section.title}</h2>{section.clauses.map(([label,description])=><p key={label}><strong>{label}.</strong> {description}</p>)}</section>)}</div>
-   <p className="terms-final-note">For shipping, returns and privacy information, visit our <Link href="/policies">Policies page</Link>. For help with an order, <Link href="/contact">contact Cardone’s</Link>.</p>
+   <p className="terms-final-note">For shipping, returns and privacy information, visit our <Link href="/policies">Policies page</Link>. For help with an order, email <a href={"mailto:"+businessContact.orders}>{businessContact.orders}</a> or call / WhatsApp <a href={businessContact.whatsappUrl}>{businessContact.phoneDisplay}</a>. For other enquiries, <Link href="/contact">contact Cardone’s</Link>.</p>
   </div></section>
  </>;
 }
