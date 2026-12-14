@@ -17,7 +17,6 @@ export function Footer() {
         {businessEmailDirectory.map(item=><a key={item.email} href={`mailto:${item.email}`}>{item.email}</a>)}
         <a href={`tel:${businessContact.phone}`}>Call: {businessContact.phoneDisplay}</a>
         <a href={businessContact.whatsappUrl} rel="noopener noreferrer" target="_blank">WhatsApp: {businessContact.phoneDisplay}</a>
-        <Link href="/contact">All business contact details</Link>
         {settings.instagram&&<a href={settings.instagram} rel="noopener noreferrer" target="_blank"><Instagram size={17}/> Instagram</a>}
         {settings.facebook&&<a href={settings.facebook} rel="noopener noreferrer" target="_blank">Facebook</a>}
         <p>{businessContact.address}</p></div>
