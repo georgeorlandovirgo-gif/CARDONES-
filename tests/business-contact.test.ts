@@ -4,6 +4,7 @@ import {businessContact,businessEmailDirectory} from '../src/lib/business-contac
 import {fallback,publicFacts} from '../src/lib/customer-care';
 const context={products:[],live:true,paused:true};
 test('public business contacts use approved email aliases and Jamaican WhatsApp number',()=>{
+ assert.equal(businessContact.address,'Woolwich, St. Elizabeth, Jamaica, W.I.');
  assert.equal(businessContact.phone,'+18763446025');
  assert.equal(businessContact.whatsappUrl,'https://wa.me/18763446025');
  assert.deepEqual(businessEmailDirectory.map(x=>x.email),['info','orders','care','sales'].map(x=>x+'@cardonesproducts.com'));
