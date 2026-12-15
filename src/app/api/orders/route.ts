@@ -2,6 +2,7 @@ import {verifyBot,SecurityCheckError} from '@/lib/server/bot-check';
 import {limitedForm} from '@/lib/server/upload';
 import {deliverySchema,deliveryDetails} from '@/lib/delivery';
 import { NextRequest,NextResponse } from 'next/server';
+import {trackingAlphabet} from '@/lib/order-status';
 import {randomBytes,createHash,randomUUID} from 'node:crypto';
 import { z } from 'zod';
 import {parishes,jamaicanPhone} from '@/lib/commerce';
@@ -52,7 +53,7 @@ export async function POST(req:NextRequest){
   if(unpriced)return failure('A product still needs a confirmed price. Contact Cardone’s before generating an invoice or paying.');
   const reference=`CAR-${randomBytes(5).toString('hex').toUpperCase()}`;
   const token=randomBytes(32).toString('hex');
-  const trackingCode=randomBytes(32).toString('hex');
+  const trackingCode=Array.from(randomBytes(12),b=>trackingAlphabet[b&31]).join('');
   const status='awaiting_payment';
   const res=await sb.prepare(`INSERT INTO store_orders(id,reference,tracking_hash,invoice_upload_hash,customer_name,email,phone,parish,address,fulfillment,shipping_service,shipping_town,shipping_destination,courier_fee_collect,notes,lines,priced_subtotal_jmd,has_unpriced,status,delivery_fee_jmd,payment_method)
   SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?
