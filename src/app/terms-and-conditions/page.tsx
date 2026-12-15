@@ -115,8 +115,7 @@ const sections: Array<{title:string;clauses:Array<[string,string]>}> = [
  ]},
  {title:"15. Complaints and dispute resolution",clauses:[
   ["15.1 Contact us first","If you experience an issue with an order, payment, delivery or product, please contact Cardone’s so we can investigate and seek a fair resolution."],
-  ["15.2 Regulatory rights","You may contact Jamaica’s Consumer Affairs Commission or another competent authority. These Terms do not limit the right to bring a lawful claim."],
-  ["15.3 Court proceedings","If a dispute cannot be resolved, either party may seek remedies in an appropriate court or through another legally available process."]
+  ["15.2 Regulatory rights","You may contact Jamaica’s Consumer Affairs Commission or another competent authority. These Terms do not limit the right to bring a lawful claim."]
  ]},
  {title:"16. Governing law",clauses:[
   ["16.1 Jamaica","These Terms are governed by Jamaican law, subject to any mandatory consumer protections or jurisdictional requirements that apply."]
