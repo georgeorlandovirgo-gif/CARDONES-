@@ -58,7 +58,7 @@ export function CheckoutInvoice({invoice,demo,ownerTest=false,onSubmitted}:{invo
    body.set('transferReference',transfer);
    body.set('receipt',file);
    body.set('termsAccepted','true');
-   body.set('termsVersion','2026-11-23');
+   body.set('termsVersion','2026-12-14');
    const response=await fetch('/api/orders/payment',{method:'POST',body});
    const result=await response.json();
    if(!response.ok||!result.ok)throw Error(result.message||'Order submission failed.');
