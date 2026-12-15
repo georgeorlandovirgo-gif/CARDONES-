@@ -19,7 +19,7 @@ export default function HomePage(){ return <><TestimonialPopup/>
         <div className="campaign-actions"><Link href="/shop" className="button button-champagne">Explore the collection <ArrowUpRight size={17}/></Link><Link className="campaign-secondary" href="/about">The Cardone’s story <ArrowRight size={17}/></Link></div>
         <div className="campaign-origin"><MapPin size={15}/> PACKAGED IN ST. ELIZABETH, JAMAICA</div>
       </div>
-      <div className="campaign-photo-credit">ILLUSTRATIVE COLLECTION PRESENTATION</div>
+      <div className="campaign-photo-credit">THE CARDONE’S BOTANICAL COLLECTION · ILLUSTRATIVE IMAGE</div>
     </div>
     <div className="campaign-border"/>
   </section>
@@ -43,7 +43,7 @@ export default function HomePage(){ return <><TestimonialPopup/>
      <div className="ritual-edit-text"><span className="eyebrow">BOTANICAL ROUTINES / 02</span><span className="ornamental-line"/><h2>Care, in its<br/><em>most considered</em><br/>form.</h2><p>Our collection brings together familiar, versatile botanical oils in a distinctive gold-labelled presentation—because the little details should feel special, too.</p><div className="ritual-list"><span><Droplets size={18}/> HAIR & SCALP CARE</span><span><Sprout size={18}/> SKIN & BODY ROUTINES</span><span><Sun size={18}/> EVERYDAY SELF-CARE</span></div><Link href="/shop" className="button button-outline-dark">FIND YOUR OIL <ArrowUpRight size={18}/></Link></div>
   </div></section>
 
-  <section className="editorial-lifestyle"><div className="editorial-lifestyle-photo" style={{backgroundImage: "url(" + assetUrl("/images/cardones-lifestyle-hair.webp") + ")"}} role="img" aria-label="Illustrative Jamaican-inspired hair-care moment with natural curls and warm Caribbean light"/><div className="lifestyle-story-copy"><span className="eyebrow">AN EVERYDAY ROUTINE / 03</span><span className="ornamental-line"/><h2>Time for your hair.<br/><em>A moment for you.</em></h2><p>From gentle scalp massage to conditioning dry lengths, the Cardone’s collection belongs in the small daily routines that make you feel cared for.</p><Link href="/shop" className="button button-outline-dark">EXPLORE HAIR CARE <ArrowUpRight size={17}/></Link><small>Imagery is an artistic representation, not a verified product treatment result.</small></div></section>
+  <section className="editorial-lifestyle"><div className="editorial-lifestyle-photo" style={{backgroundImage: "url(" + assetUrl("/images/cardones-lifestyle-hair.webp") + ")"}} role="img" aria-label="Illustrative Jamaican-inspired hair-care moment with natural curls and warm Caribbean light"/><div className="lifestyle-story-copy"><span className="eyebrow">AN EVERYDAY ROUTINE / 03</span><span className="ornamental-line"/><h2>Time for your hair.<br/><em>A moment for you.</em></h2><p>From gentle scalp massage to conditioning dry lengths, the Cardone’s collection belongs in the small daily routines that make you feel cared for.</p><Link href="/shop" className="button button-outline-dark">EXPLORE HAIR CARE <ArrowUpRight size={17}/></Link><small>Artistic imagery for illustrative purposes only; not a product result.</small></div></section>
 
   <section className="cardones-still-life">
     <div className="cardones-still-image"><Image src={assetUrl("/images/cardones-oil-detail.webp")} alt="Illustrative golden oil droplet, glass and travertine detail" fill sizes="(max-width: 760px) 100vw, 55vw"/></div>
