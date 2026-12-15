@@ -9,10 +9,10 @@ export const metadata:Metadata={
 
 const sections: Array<{title:string;clauses:Array<[string,string]>}> = [
  {title:"1. Products and intended use",clauses:[
-  ["1.1 Product range","Cardone’s sells natural and plant-derived hair and skin care oils, including castor, avocado, extra virgin coconut, extra virgin olive, golden jojoba, rosemary and palm oils, together with any additional products introduced from time to time."],
+  ["1.1 Product range","Cardone’s offers plant-derived cosmetic oils for hair and skin. Products and sizes are subject to availability as shown in our online collection. Products marked Coming soon are not currently available for purchase."],
   ["1.2 External cosmetic use only","Unless a product is expressly labelled otherwise, Cardone’s oils are marketed for external cosmetic application to hair, scalp and skin only. Do not ingest, inject or otherwise use the oils internally. Follow the instructions and warnings on the specific product label."],
   ["1.3 No medical claims","Our oils are cosmetic products, not medicines. Descriptions of moisturising, conditioning, softening or improving appearance are cosmetic descriptions. We do not promise to diagnose, treat, cure or prevent hair loss, acne, eczema, infections or any other medical condition."],
-  ["1.4 Individual results","Cosmetic results vary with skin and hair type, frequency and method of use, and individual circumstances. Testimonials describe personal experiences and do not guarantee the same results for others."],
+  ["1.4 Individual results","Cosmetic results vary with hair and skin type, frequency and method of use, and individual circumstances."],
   ["1.5 Natural variations","Colour, scent and consistency can vary between batches of natural oils. Extra virgin coconut oil, for example, may naturally solidify or become cloudy in cooler conditions. Normal changes are not necessarily defects, but products must still be safe and as described."]
  ]},
  {title:"2. Product safety and customer responsibilities",clauses:[
@@ -30,30 +30,30 @@ const sections: Array<{title:string;clauses:Array<[string,string]>}> = [
  ]},
  {title:"4. Eligibility and ordering",clauses:[
   ["4.1 Age and capacity","By placing an order you confirm that you are at least 18 years old and legally able to enter the transaction, or that you are acting with appropriate legal authority."],
-  ["4.2 Accurate details","You must provide correct contact, billing, delivery and collection information, and notify us promptly of an error."],
+  ["4.2 Accurate details","Customers must provide accurate contact, delivery and collection information and promptly notify Cardone’s of errors that may affect fulfilment."],
   ["4.3 Review before ordering","You will be given an opportunity to review the products, quantities, cost and delivery details, correct errors and withdraw before final submission."],
   ["4.4 Invoice and acceptance","Generating an invoice or uploading a receipt is not itself acceptance of an order or confirmation of payment. Cardone’s accepts an order for fulfilment only after applicable stock and payment checks and confirmation."],
-  ["4.5 Refusal or cancellation","We may refuse or cancel an order for legitimate reasons such as unavailable stock, material pricing errors, unverifiable payment, suspected fraud or delivery impossibility. If we cannot fulfil an order after receiving funds, we will notify you and arrange any refund required by law."],
+  ["4.5 Order cancellation by Cardone’s","Cardone’s may decline or cancel an order for legitimate reasons, including unavailable stock, material pricing errors, unverifiable payment, reasonably suspected fraud or delivery impossibility. We will notify customers and refund verified payments for goods we cannot supply, including applicable prepaid delivery charges for unfulfilled orders, within the applicable legal timeframe."],
   ["4.6 Requested changes","Contact us promptly to change an order. Changes may not be possible once preparation or dispatch begins; statutory cancellation and consumer rights remain unaffected."]
  ]},
  {title:"5. Prices, invoices and bank transfers",clauses:[
   ["5.1 Jamaican dollars","Prices are stated in Jamaican dollars (JMD) unless expressly indicated otherwise. Applicable taxes and delivery or collection charges will be disclosed before the customer commits."],
-  ["5.2 Standard packaging","Our usual protective packaging cost may be built into product prices. A separate packaging charge will apply only if disclosed before purchase."],
-  ["5.3 Invoice instructions","The invoice states the amount payable and official bank details once those details are configured. Transfer money only to the account officially shown by Cardone’s after verifying the instructions."],
-  ["5.4 Proof of payment","A customer may need to upload a bank receipt. A receipt may be read automatically to suggest the transaction reference, but any extracted information must be verified. Uploading proof is not proof that cleared funds were received."],
+  ["5.2 Protective packaging","Standard protective packaging is included in the product price. Any exceptional additional packaging charge must be disclosed and agreed before purchase."],
+  ["5.3 Payment instructions","When bank-transfer ordering is available, payments must be made to the official account specified on the generated invoice. Transfer the correct amount and include the invoice reference where possible."],
+  ["5.4 Proof of payment","Customers paying by bank transfer through the website must upload proof of payment and confirm the bank transaction reference before submitting their orders. Automated receipt reading may suggest the reference, which the customer must check. A receipt does not establish that cleared funds have been received."],
   ["5.5 Independent verification","Cardone’s may hold preparation, acceptance or dispatch until the correct funds are independently verified in its bank account."],
   ["5.6 Payment differences","An underpayment may require an additional transfer; an overpayment will be reconciled and refunded or otherwise addressed lawfully."],
-  ["5.7 Payment fraud","We may investigate and refuse transactions supported by falsified, altered or reused payment evidence. We may take appropriate lawful action where fraud is reasonably suspected."],
+  ["5.7 Payment security","Cardone’s may investigate payment irregularities and decline transactions where payment evidence cannot be authenticated or fraud is reasonably suspected."],
   ["5.8 Legitimate disputes","Nothing prevents customers from pursuing a genuine bank dispute, complaint, chargeback where applicable, or any remedy provided by law."]
  ]},
  {title:"6. Delivery and collection",clauses:[
   ["6.1 Service area","Cardone’s primarily serves customers in Jamaica. Available delivery services and coverage depend on the options displayed at checkout."],
   ["6.2 Collection and door delivery","Depending on availability, you may choose a courier or other collection point or a door-to-door delivery service. The chosen method and relevant charges are shown before purchase."],
-  ["6.3 Current dispatch pattern","The checkout currently describes Wednesday and Saturday dispatches after payment verification. These are dispatch days, not guaranteed arrival dates. Cardone’s will confirm the dispatch arrangement."],
+  ["6.3 Dispatch arrangements","Orders are dispatched on Wednesdays and Saturdays following independent payment verification. These are scheduled dispatch days, not guaranteed arrival dates. Cardone’s will confirm dispatch arrangements."],
   ["6.4 Courier charges","Some courier services require payment directly to the courier upon collection or delivery; others may be prepaid with the order. The applicable arrangement will be disclosed at checkout."],
   ["6.5 Incorrect details or missed deliveries","Customers must provide a correct address and reachable contact number. Disclosed, reasonable additional redelivery or handling charges may apply when incorrect details or customer unavailability causes a failed delivery, where legally permissible."],
   ["6.6 Uncollected parcels","Customers choosing collection must collect within the provider’s stated period. We may contact you to arrange redelivery or return, subject to any lawful, properly disclosed additional charges."],
-  ["6.7 Loss and risk","Responsibility for loss or damage is governed by the applicable contract and Jamaican law. Cardone’s does not automatically disclaim responsibility merely because an independent courier has received the parcel."],
+  ["6.7 Loss or damage during delivery","Where loss or damage occurs during delivery, Cardone’s will work with the customer and delivery provider to investigate and facilitate an appropriate resolution in accordance with applicable law. Using an independent courier does not automatically remove Cardone’s legal responsibilities."],
   ["6.8 Delays","Delivery estimates are not guarantees unless a deadline is expressly agreed. Serious weather, hurricanes, floods and transport disruptions may cause delays; we will communicate material changes as reasonably practicable and honour applicable legal remedies."],
   ["6.9 Zip Mail post-office-origin options","Cardone’s takes all Zip Mail parcels to the originating post office. At checkout, customers may choose Post Office-to-Post Office collection at J$500 or Post Office-to-Door delivery at J$850 for parcels up to 10 lb, including packaging. Door delivery is subject to Jamaica Post delivery coverage for the supplied address. These published standard charges are prepaid with the products and subject to carrier changes."],
   ["6.10 Zip Mail heavier parcels","For a Zip Mail parcel heavier than 10 lb, the courier’s published additional-weight rate is J$50 per pound or part thereof. Package weight must be confirmed when packed. If your initial payment is insufficient to cover the full shipping cost, Cardone’s will contact you to confirm the additional shipping charges and obtain your agreement before requiring further payment or dispatching the order. No unagreed surcharge will be imposed."]
@@ -71,17 +71,15 @@ const sections: Array<{title:string;clauses:Array<[string,string]>}> = [
   ["8.4 Voluntary returns","Outside mandatory consumer rights, change-of-mind returns are discretionary and subject to any conditions agreed with Cardone’s."],
   ["8.5 Faulty or misdescribed items","If an item is defective, unsafe, materially misdescribed or otherwise fails applicable statutory standards, the customer may be entitled to the appropriate legal remedy, including replacement or refund in relevant circumstances."],
   ["8.6 How to contact us","Contact Cardone’s with your order reference, contact details and the issue before arranging a return. We will provide reasonable instructions."],
-  ["8.7 Return costs","Where statutory cancellation applies, any return cost is governed by the Electronic Transactions Act and other applicable law. Cardone’s will not impose charges prohibited by law."],
-  ["8.8 Refund period","For a valid cooling-off cancellation under section 28, we will process refunds within the statutory timeframe, generally 30 days after cancellation. Other refunds follow applicable legal time limits."],
+  ["8.7 Return costs","For a qualifying cooling-off cancellation under section 28 of the Electronic Transactions Act, only the direct cost of returning the goods may be charged, where permitted. Where goods are defective, unsafe or misdescribed, Cardone’s will arrange or cover return costs to the extent required by law. Any voluntary return arrangements will be agreed in advance."],
+  ["8.8 Refund period","For a qualifying cooling-off cancellation under section 28, payments will be refunded within 30 days after cancellation. Other refunds will be processed within applicable statutory deadlines."],
   ["8.9 Refund destination","Where reasonably practicable, a refund will go to the original verified payer or originating account. We may seek reasonable information to prevent payment fraud."],
   ["8.10 Additional cancellation rights","A consumer may have an additional 14-day cancellation remedy where a supplier fails to comply with section 27’s information or checkout requirements. Nothing here restricts that right."]
  ]},
  {title:"9. Liability and consumer protections",clauses:[
-  ["9.1 No guaranteed results","Individual cosmetic outcomes cannot be guaranteed. Not obtaining a desired result does not by itself mean a product is defective."],
-  ["9.2 Misuse","To the extent permitted by law, Cardone’s is not responsible for loss caused solely by a customer’s deliberate misuse, unauthorised alteration or failure to follow clear safety instructions."],
-  ["9.3 Economic loss","To the maximum extent the law permits, Cardone’s excludes liability for indirect or consequential economic losses that are not legally attributable to a breach of its obligations."],
-  ["9.4 Contractual limitation","Where legally permissible, liability for purely contractual financial loss relating to a specific purchase is limited to the amount paid for that affected transaction."],
-  ["9.5 Rights that cannot be excluded","Nothing in these Terms limits liability for fraud, death or personal injury caused by negligence, defective or unsafe goods where law imposes liability, or any consumer right or remedy that cannot lawfully be excluded."]
+  ["9.1 Misuse","To the extent permitted by law, Cardone’s is not responsible for loss caused solely by a customer’s deliberate misuse, unauthorised alteration or failure to follow clear safety instructions."],
+  ["9.2 Responsibility for losses","Cardone’s is responsible for losses arising from its contractual or statutory obligations to the extent required by applicable law. Nothing in these Terms excludes or restricts liability where doing so is prohibited by law."],
+  ["9.3 Rights that cannot be excluded","Nothing in these Terms limits liability for fraud, death or personal injury caused by negligence, defective or unsafe goods where law imposes liability, or any consumer right or remedy that cannot lawfully be excluded."]
  ]},
  {title:"10. Authenticity, repackaging and resale",clauses:[
   ["10.1 Product integrity","Do not present diluted, altered, contaminated or repackaged products as original, unmodified Cardone’s products."],
@@ -91,13 +89,13 @@ const sections: Array<{title:string;clauses:Array<[string,string]>}> = [
  ]},
  {title:"11. Intellectual property",clauses:[
   ["11.1 Brand assets","The Cardone’s name, original packaging artwork, logos, text, photographs and website materials are owned by Cardone’s or their lawful rights holders."],
-  ["11.2 Use of materials","Commercial reproduction, imitation or use of protected assets requires permission unless an applicable legal exception permits it."],
-  ["11.3 Enforcement","We may pursue lawful remedies for counterfeiting, impersonation, deceptive branding and infringement."]
+  ["11.2 Use of materials","Commercial reproduction, imitation or use of protected assets requires permission unless an applicable legal exception permits it."]
  ]},
  {title:"12. Website security and prohibited conduct",clauses:[
   ["12.1 Lawful use","Use the website only for legitimate browsing, enquiries and purchases."],
   ["12.2 Prohibited activity","Do not attempt unauthorised access, disrupt systems, introduce malicious code, misuse another person’s identity, submit fraudulent receipts, or exploit website errors to manipulate orders or prices."],
-  ["12.3 Investigation","Cardone’s may restrict or suspend suspicious transactions or access where reasonably necessary and lawful."]
+  ["12.3 Investigation","Cardone’s may restrict or suspend suspicious transactions or access where reasonably necessary and lawful."],
+  ["12.4 Virtual customer care assistant (Cara)","Cara provides product information, general cosmetic guidance and shopping assistance. AI responses may contain errors and do not constitute medical advice or verification of payment. For specific orders, payments, complaints or product safety concerns, contact Cardone’s directly. Nothing in this provision limits statutory rights or Cardone’s responsibility for information it supplies."]
  ]},
  {title:"13. Privacy and personal data",clauses:[
   ["13.1 Information collected","We may collect names, contact and delivery details, order records and bank-transfer verification information to administer orders and support customers."],
@@ -105,11 +103,11 @@ const sections: Array<{title:string;clauses:Array<[string,string]>}> = [
   ["13.3 Automated receipt reading","Receipt data may be extracted by automated software. Extraction is not final verification of payment."],
   ["13.4 Protection and sharing","Personal information will be handled under applicable Jamaican data-protection requirements, including the Data Protection Act, 2020. Information may be shared with couriers, service providers, financial institutions or competent authorities only where necessary and lawfully permitted."],
   ["13.5 Customer communications","We may send messages necessary to fulfil your order. Promotional communication will follow applicable consent and opt-out rules."],
-  ["13.6 Additional information","See our Privacy information on the Policies page for further details. Cardone’s must publish a complete, business-approved privacy policy before accepting live orders."]
+  ["13.6 Privacy information","Our Policies page provides further information about personal data handling. Customers may contact Cardone’s using the published contact details to make privacy enquiries or exercise applicable data protection rights."]
  ]},
  {title:"14. Customer reviews and testimonials",clauses:[
   ["14.1 Authenticity","Reviews should be truthful, lawful and based on genuine experiences."],
-  ["14.2 Unlawful content","We may moderate impersonation, knowingly false allegations, unlawful material or harmful content."],
+  ["14.2 Review moderation","Cardone’s welcomes honest customer feedback, including constructive criticism. We may moderate fraudulent reviews, impersonation, unlawful content, abusive language and unauthorised disclosure of personal information."],
   ["14.3 Permission","We will obtain appropriate permission before using identifiable customer photographs or testimonials in marketing."],
   ["14.4 No guarantees","A published testimonial does not guarantee the same result for every customer."]
  ]},
@@ -129,15 +127,15 @@ const sections: Array<{title:string;clauses:Array<[string,string]>}> = [
   ["18.2 Contract documents","These Terms, the applicable order summary, agreed product information, and policies expressly incorporated into the transaction form the contract to the extent consistent with mandatory law."]
  ]},
  {title:"19. Contact and business details",clauses:[
-  ["19.1 Trading name","Cardone’s Products — Jamaica."],
-  ["19.2 Customer contact","Use the contact details published on our Contact page for order enquiries, complaints and requests for the legal business and service address."],
-  ["19.3 Formal disclosures","The full legal supplier name, address for service, registration details where applicable, website address, telephone and email must be made available before live online sales begin, as required by Jamaican law."]
+  ["19.1 Business identity","Cardone’s Products, Woolwich, St. Elizabeth, Jamaica, W.I."],
+  ["19.2 Contact details","Website: cardonesproducts.com. Email: info@cardonesproducts.com, orders@cardonesproducts.com, care@cardonesproducts.com and sales@cardonesproducts.com. Telephone and WhatsApp: +1 (876) 344-6025."],
+  ["19.3 Supplier particulars","Additional statutory supplier particulars will be published before online sales commence."]
  ]}
 ];
 
 export default function TermsAndConditionsPage(){
  return <>
-  <section className="page-hero"><div className="container"><span className="eyebrow">CARDONE’S PRODUCTS / SHOP WITH CONFIDENCE</span><h1>Terms &amp; <em>Conditions.</em></h1><p>Important information on how to purchase, receive and use our cosmetic oils.</p><p className="terms-updated">Last updated: 23 November 2026</p></div></section>
+  <section className="page-hero"><div className="container"><span className="eyebrow">CARDONE’S PRODUCTS / SHOP WITH CONFIDENCE</span><h1>Terms &amp; <em>Conditions.</em></h1><p>Important information on how to purchase, receive and use our cosmetic oils.</p><p className="terms-updated">Last updated: 14 December 2026</p></div></section>
   <section className="section terms-section"><div className="container terms-layout">
    <div className="terms-notice"><strong>Important: external cosmetic use only.</strong><p>Unless a product is expressly labelled otherwise, Cardone’s oils are intended for external cosmetic application to hair and skin—not for ingestion, injection or internal use.</p><p>Nothing in these Terms excludes rights that cannot be lawfully excluded under Jamaica’s Consumer Protection Act, Electronic Transactions Act, Sale of Goods Act or other applicable laws.</p></div>
    <nav className="terms-jump" aria-label="Terms and conditions sections"><strong>On this page</strong><ol>{sections.map((section,i)=><li key={section.title}><a href={'#terms-'+(i+1)}>{section.title}</a></li>)}</ol></nav>
