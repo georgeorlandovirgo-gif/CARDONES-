@@ -29,7 +29,7 @@ export const products: Product[] = [
     description: "A timeless staple for everyday hair, scalp, and skin routines, beautifully presented in our signature amber glass bottle.",
     benefits: ["Conditions dry hair", "Adds natural-looking shine", "Softens rough, dry skin", "Nourishes nails and cuticles"],
     howToUse: "Warm a few drops between palms, then work gently through the lengths of hair or massage onto dry skin. Use sparingly; castor oil has a naturally rich texture.",
-    ingredientsNote: "Confirm the supplier's ingredient specification before publishing a full INCI ingredient declaration.",
+    ingredientsNote: "For ingredient information, contact the Cardone’s team.",
     caution: "For external use only. Patch test first. Avoid contact with eyes. Discontinue if irritation develops.",
     featured: true, badge: "Signature", variants: [{ id: "castor-148", label: "5 fl oz · 148 mL", ml: 148, priceJmd: 1800, available: true }]
   },
@@ -39,7 +39,7 @@ export const products: Product[] = [
     description: "A versatile, indulgent oil for a simple hair-and-body care routine, with a luxurious finish inspired by the tropics.",
     benefits: ["Pre-wash hair care", "Helps soften dry hair", "Moisturizes skin", "Ideal for body massage"],
     howToUse: "Massage a small amount onto skin or use as a pre-wash hair treatment. Coconut oil may naturally solidify in cooler temperatures; warm the sealed bottle gently in lukewarm water.",
-    ingredientsNote: "Extra virgin designation must be verified against the supplier's documentation.",
+    ingredientsNote: "Full ingredient information will be available before this product goes on sale.",
     caution: "For external use only. Patch test first. Do not microwave the bottle.",
     featured: true, badge: "Coming soon", variants: [{ id: "coconut-148", label: "5 fl oz · 148 mL", ml: 148, priceJmd: null, available: false }]
   },
@@ -49,7 +49,7 @@ export const products: Product[] = [
     description: "A classic botanical oil selected for simple routines that leave hair feeling supple and skin comfortably moisturized.",
     benefits: ["Conditions dry hair and scalp", "Adds hair shine", "Softens and smooths", "Moisturizes dry skin"],
     howToUse: "Smooth a small amount through hair ends or massage onto dry skin. Apply a light amount first and adjust to your preference.",
-    ingredientsNote: "Extra virgin designation must be verified against the supplier's documentation.",
+    ingredientsNote: "Full ingredient information will be available before this product goes on sale.",
     caution: "For external use only. Patch test first. Avoid eyes.",
     featured: true, badge: "Coming soon", variants: [
       { id: "olive-60", label: "2 fl oz · 60 mL", ml: 60, priceJmd: null, available: false },
@@ -62,7 +62,7 @@ export const products: Product[] = [
     description: "An elegant golden oil with a beautiful slip for face, body, and hair-care routines.",
     benefits: ["Moisturizes dry skin", "Conditions hair and scalp", "Helps tame frizz", "Softens cuticles"],
     howToUse: "Gently smooth two or three drops over hair ends or massage a small amount onto clean skin. Start with a few drops.",
-    ingredientsNote: "Confirm ingredient purity and production method with the supplier.",
+    ingredientsNote: "Full ingredient information will be available before this product goes on sale.",
     caution: "For external use only. Patch test first. Avoid contact with eyes.",
     featured: true, badge: "Coming soon", variants: [{ id: "jojoba-60", label: "2 fl oz · 60 mL", ml: 60, priceJmd: null, available: false }]
   },
@@ -72,8 +72,8 @@ export const products: Product[] = [
     description: "A rich tropical oil traditionally used in body-care and hair-conditioning routines.",
     benefits: ["Conditions dry hair", "Adds a soft-looking sheen", "Softens dry skin", "Ideal for body massage"],
     howToUse: "Warm a small quantity between the palms before applying to dry skin or hair lengths. Use carefully to avoid staining fabrics.",
-    ingredientsNote: "Verify whether this is palm fruit oil or palm kernel oil before confirming the final ingredient declaration.",
-    caution: "For external use only. Patch test first. Product type must be confirmed before sale.",
+    ingredientsNote: "Full ingredient information will be available before this product goes on sale.",
+    caution: "For external use only. Patch test first. Follow the product label when available.",
     badge: "Coming soon", variants: [{ id: "palm-148", label: "5 fl oz · 148 mL", ml: 148, priceJmd: null, available: false }]
   },
   {
@@ -81,8 +81,8 @@ export const products: Product[] = [
     category: ["Hair"], accent: "rosemary", image: "/images/rosemary-bottle.webp", labelImage: "/images/rosemary-label.webp", featured: true,
     description: "Inspired by aromatic rosemary and the tradition of mindful scalp massage.",
     benefits: ["Scalp massage", "Pre-wash hair care", "Hair conditioning", "A refreshing botanical routine"],
-    howToUse: "Instructions will be published once we confirm whether this is diluted/infused rosemary oil or concentrated essential oil.",
-    ingredientsNote: "Formulation verification required: pure rosemary essential oil must not be presented as ready-to-use undiluted scalp oil.",
+    howToUse: "Product-specific directions will be available before launch. Never apply undiluted rosemary essential oil directly to skin.",
+    ingredientsNote: "Full ingredient information and product-specific dilution instructions will be available before launch.",
     caution: "Do not apply undiluted rosemary essential oil to skin. This product is not yet available to purchase online.",
     badge: "Coming soon", variants: [{ id: "rosemary-60", label: "2 fl oz · 60 mL", ml: 60, priceJmd: null, available: false }]
   },
@@ -92,8 +92,8 @@ export const products: Product[] = [
     description: "A nourishing-feeling addition to the Cardone’s collection, designed for your everyday self-care routine.",
     benefits: ["Conditions dry hair", "Softens rough skin", "A smooth finish for massage", "Pre-wash hair care"],
     howToUse: "Apply sparingly to clean skin or hair lengths. Patch test before use.",
-    ingredientsNote: "Confirm specific ingredient declaration with supplier.",
-    caution: "For external use only. Patch test first. Not yet priced for online checkout.",
+    ingredientsNote: "Full ingredient information will be available before this product goes on sale.",
+    caution: "For external use only. Patch test first. Coming soon.",
     badge: "Coming soon", variants: [
       { id: "avocado-60", label: "2 fl oz · 60 mL", ml: 60, priceJmd: null, available: false },
       { id: "avocado-148", label: "5 fl oz · 148 mL", ml: 148, priceJmd: null, available: false }
@@ -108,3 +108,43 @@ export function variantById(productId: string, variantId: string) {
   const variant = product?.variants.find((v) => v.id === variantId);
   return product && variant ? { product, variant } : null;
 }
+// Replace only known legacy editorial placeholders in stored catalogue records.
+const legacyPublicCopy: ReadonlyArray<readonly [string,string]> = [
+  [
+    "Confirm the supplier's ingredient specification before publishing a full INCI ingredient declaration.",
+    "For ingredient information, contact the Cardone’s team."
+  ],
+  [
+    "Extra virgin designation must be verified against the supplier's documentation.",
+    "Full ingredient information will be available before this product goes on sale."
+  ],
+  [
+    "Confirm ingredient purity and production method with the supplier.",
+    "Full ingredient information will be available before this product goes on sale."
+  ],
+  [
+    "Verify whether this is palm fruit oil or palm kernel oil before confirming the final ingredient declaration.",
+    "Full ingredient information will be available before this product goes on sale."
+  ],
+  [
+    "Product type must be confirmed before sale.",
+    "Follow the product label when available."
+  ],
+  [
+    "Instructions will be published once we confirm whether this is diluted/infused rosemary oil or concentrated essential oil.",
+    "Product-specific directions will be available before launch. Never apply undiluted rosemary essential oil directly to skin."
+  ],
+  [
+    "Formulation verification required: pure rosemary essential oil must not be presented as ready-to-use undiluted scalp oil.",
+    "Full ingredient information and product-specific dilution instructions will be available before launch."
+  ],
+  [
+    "Confirm specific ingredient declaration with supplier.",
+    "Full ingredient information will be available before this product goes on sale."
+  ],
+  [
+    "Not yet priced for online checkout.",
+    "Coming soon."
+  ]
+];
+export function publicProductCopy(value:string):string {return legacyPublicCopy.reduce((text,[before,after])=>text.replaceAll(before,after),value);}

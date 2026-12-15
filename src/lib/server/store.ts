@@ -2,7 +2,7 @@ import {businessContact} from '@/lib/business-contact';
 import {ZIP_MAIL_BASE_RATES_JMD} from '@/lib/zip-mail';
 import 'server-only';
 import {parishes,jamaicanPhone} from '@/lib/commerce';
-import type {Product} from '@/lib/catalog';
+import {publicProductCopy,type Product} from '@/lib/catalog';
 import {createHash} from 'node:crypto';
 export function toPhone(raw:string|null){return raw?jamaicanPhone(raw):null;}
 export type MerchantSettings = {
@@ -44,7 +44,7 @@ export function normalizeProduct(row:ProductRecord,variants:ProductRecord[]):Pro
  description:String(row.description||''),accent,category:categories,image:typeof row.image==='string'?row.image:undefined,
  labelImage:typeof row.label_image==='string'?row.label_image:undefined,
  benefits:Array.isArray(row.benefits)?row.benefits.filter((x):x is string=>typeof x==='string'):[],
- howToUse:String(row.how_to_use||''),ingredientsNote:String(row.ingredients_note||''),caution:String(row.caution||''),
+ howToUse:publicProductCopy(String(row.how_to_use||'')),ingredientsNote:publicProductCopy(String(row.ingredients_note||'')),caution:publicProductCopy(String(row.caution||'')),
  featured:row.featured===true,badge:row.id!=='castor'?'Coming soon':typeof row.badge==='string'?row.badge:undefined,
  variants:variants.filter(v=>v.product_id===row.id).sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0))
  .map(v=>({id:String(v.id),label:String(v.label),ml:Number(v.ml),
