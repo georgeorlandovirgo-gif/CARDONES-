@@ -9,11 +9,12 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "build:preview": "node scripts/build-preview.mjs",
-    "prebuild": "node scripts/prepare-receipt-reader.mjs",
-    "prebuild:preview": "node scripts/prepare-receipt-reader.mjs",
-    "predev": "node scripts/prepare-receipt-reader.mjs",
+    "prebuild": "node scripts/prepare-brand-icons.mjs && node scripts/prepare-receipt-reader.mjs",
+    "prebuild:preview": "node scripts/prepare-brand-icons.mjs && node scripts/prepare-receipt-reader.mjs",
+    "predev": "node scripts/prepare-brand-icons.mjs && node scripts/prepare-receipt-reader.mjs",
     "build:cloudflare": "opennextjs-cloudflare build",
-    "preview:cloudflare": "opennextjs-cloudflare preview"
+    "preview:cloudflare": "opennextjs-cloudflare preview",
+    "prebuild:cloudflare": "node scripts/prepare-brand-icons.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "1.0.0",
