@@ -1,3 +1,4 @@
+import {normalizeTrackingCode,trackingSecret} from '@/lib/order-status';
 import {sendOrderNotification} from '@/lib/server/order-notification';
 import {sendCustomerConfirmation} from '@/lib/server/customer-confirmation';
 import {verifyBot,SecurityCheckError} from '@/lib/server/bot-check';
@@ -9,7 +10,7 @@ import {submitInvoice} from '@/lib/server/cloudflare-orders';
 import {putPrivate,deletePrivate} from '@/lib/server/cloudflare-storage';
 import {limitedForm,prepareProof} from '@/lib/server/upload';
 export const runtime='nodejs';export const dynamic='force-dynamic';
-const schema=z.object({reference:z.string().regex(/^CAR-(?:\d{8}-)?[A-F0-9]{10}$/),token:z.string().regex(/^[a-f0-9]{64}$/),trackingCode:z.string().regex(/^[a-f0-9]{64}$/).optional(),transferReference:z.string().trim().min(4).max(100).refine(x=>x.replace(/[^a-zA-Z0-9]/g,'').length>=4)});
+const schema=z.object({reference:z.string().regex(/^CAR-(?:\d{8}-)?[A-F0-9]{10}$/),token:z.string().regex(/^[a-f0-9]{64}$/),trackingCode:z.string().max(100).transform(normalizeTrackingCode).pipe(z.string().regex(trackingSecret)).optional(),transferReference:z.string().trim().min(4).max(100).refine(x=>x.replace(/[^a-zA-Z0-9]/g,'').length>=4)});
 export async function POST(req:NextRequest){const reply=(x:unknown,status=200)=>NextResponse.json(x,{status,headers:{'Cache-Control':'no-store'}});try{
  await rateLimit(req,'payment-proof');const form=await limitedForm(req,5*1024*1024+16000);if(form.get('termsAccepted')!=='true'||form.get('termsVersion')!=='2026-12-14')return reply({message:'Accept the current Cardone’s Terms and Conditions and confirm external cosmetic use before submitting.'},400);const parsed=schema.safeParse({reference:form.get('reference'),token:form.get('token'),trackingCode:form.get('trackingCode')||undefined,transferReference:form.get('transferReference')});if(!parsed.success)return reply({message:'Check your invoice access and bank transfer reference.'},400);
  await verifyBot(form.get('botToken'),'payment_proof');
