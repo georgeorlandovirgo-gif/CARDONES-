@@ -7,7 +7,9 @@ export type CareContext={products:Product[];live:boolean;paused:boolean;delivery
 export type CareReply={answer:string;mode:'guide'|'ai';path?:string};
 const money=(n:number)=>'J$'+n.toLocaleString('en-JM');
 export function sensitive(s:string){return /\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b|(?:\d[\s()+.-]*){7,}|\bCAR-[A-F0-9]{10}\b|\b(?:password|passcode|otp|account number|transaction id|receipt number|my address|i live at|my name is)\b/i.test(s);}
-export function privateOrRisky(s:string){return sensitive(s)||/\b(?:refund|complaint|damaged|broken|missing|wrong order|where is my order|track my order|order status|payment verified|verify my payment|allerg\w*|rash|swelling|burning|pregnan\w*|baby|infant|child|children|toddler|eczema|acne|alopecia|hair loss|bald\w*|hair growth|ingest\w*|swallow\w*|drink\w*)\b/i.test(s);}
+// Hair breakage/damage is not itself an order complaint. A damaged or missing item is.
+const orderProblem=(s:string)=>/\b(?:refund|complaint|wrong order)\b/i.test(s)||(/\b(?:damag\w*|broken|missing|leak\w*|crack\w*)\b/i.test(s)&&(/\b(?:order|parcel|package|delivery|shipment|bottle|container|received|arrived|item|cap|seal)\b/i.test(s)||!/\b(?:hair|ends|strands|skin|scalp|nails)\b/i.test(s)&&/\b(?:my oil|my product|my purchase|the product)\b/i.test(s)));
+export function privateOrRisky(s:string){return sensitive(s)||orderProblem(s)||/\b(?:wrong order|where is my order|track my order|order status|payment verified|verify my payment|allerg\w*|rash|swelling|burning|pregnan\w*|baby|infant|child|children|toddler|eczema|acne|alopecia|hair loss|bald\w*|hair growth|ingest\w*|swallow\w*|drink\w*)\b/i.test(s);}
 const guide=(answer:string,path?:string):CareReply=>({answer,mode:'guide',path});
 const available=(p:Product)=>p.variants.filter(v=>v.available&&v.stockCount!==0&&v.priceJmd!==null);
 export function deliveryReply(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
@@ -27,7 +29,7 @@ export function safeReply(q:string,c:CareContext):CareReply|null{
  if(/allerg|rash|burning|pregnan|baby|infant|child|toddler|eczema|acne|alopecia|hair loss|bald|hair growth/.test(s))return guide('Cardone’s oils are cosmetic products, not medical treatments. We cannot promise hair growth or advise on medical conditions, pregnancy or use on children. Please seek advice from a qualified health professional for these concerns.','/contact');
  if(/\b(?:wholesale|bulk purchase|bulk purchases|business partnership)\b/i.test(s))return guide('For wholesale and bulk purchase enquiries, email '+businessContact.sales+'. '+businessContactText,'/contact');
  if(/\b(?:phone|telephone|email|whatsapp|contact|call|speak to|human)\b/i.test(s)&&!privateOrRisky(q)&&!/\b(?:order|payment|refund|complaint|track)\b/i.test(s))return guide('For general enquiries, email '+businessContact.info+'. For customer care, email '+businessContact.care+'. '+businessContactText,'/contact');
- if(/refund|complaint|damaged|broken|missing|wrong order|track|where is my order|order status|verify my payment|payment verified|already paid|human|speak to|whatsapp|contact|phone|telephone|email|call/.test(s))return guide('Our team can help with your specific enquiry privately. Payment is only confirmed after Cardone’s independently verifies cleared funds. For order and payment enquiries, email '+businessContact.orders+'. For complaints or product enquiries, email '+businessContact.care+'. '+businessContactText+' Do not post your receipt or personal details here.','/contact');
+ if(orderProblem(s)||/\b(?:track|where is my order|order status|verify my payment|payment verified|already paid|human|speak to|whatsapp|contact|phone|telephone|email|call)\b/.test(s))return guide('Our team can help with your specific enquiry privately. Payment is only confirmed after Cardone’s independently verifies cleared funds. For order and payment enquiries, email '+businessContact.orders+'. For complaints or product enquiries, email '+businessContact.care+'. '+businessContactText+' Do not post your receipt or personal details here.','/contact');
  const delivery=deliveryReply(q,c);if(delivery)return delivery;
  if(/\b(?:bottles?|containers?|packaging|glass jars?)\b/.test(s)&&/\b(?:empty|finished|finishe?d|finish|used up|run out|ran out|reuse|recycle|recycling|repurpose|dispose|disposal|throw away|refill|return|clean|wash|done)\b/.test(s)){
   if(/\b(?:refill|return|deposit|exchange|refund|collect)\b/.test(s))return guide('I cannot confirm a Cardone’s bottle-return, refill or deposit programme. Please contact our team before returning empty bottles.','/contact');
@@ -46,11 +48,78 @@ export function safeReply(q:string,c:CareContext):CareReply|null{
  if(/checkout|invoice|bank|transfer|pay|place.*order|how.*order/.test(s))return guide('Add an available product to your bag, select delivery and enter your details. Generate your invoice, transfer the amount using only the account shown on your invoice, upload proof, confirm the transaction ID, preview and submit. Cardone’s verifies the funds before dispatch.'+(c.paused?' Ordering is currently paused.':''),'/checkout');
  return null;
 }
+// A short, bounded consultation works without the language model or an AI quota.
+// Questions are recognizable in the preceding assistant message; unrelated new topics reset the flow.
+const consultationQuestions={
+ goal:'Are you looking for hair care, skin care, or something else?',
+ hair:'What kind of hair concern are you dealing with — dryness, breakage or split ends, frizz, or damage from heat, colouring or relaxing?',
+ texture:'Is your hair fine or easily weighed down, or does it tolerate richer oils?',
+ skin:'Are you looking to soften dry skin, or would you prefer a lighter, less oily finish?',
+ product:'Which oil are you asking about?',
+};
+const hairConcern=/\b(?:dry(?:ness)?|brittle|rough|frizz\w*|break(?:age|ing|s)?|broken|split ends?|damag\w*|heat|flat iron|straighten\w*|bleach\w*|colou?r\w*|relax\w*|chemical\w*|overprocess\w*|fine|thick|coarse|weighed down|lightweight|light finish)\b/i;
+const newTopic=/\b(?:deliver\w*|ship\w*|courier|price|cost|how much is|how much for|stock|available|availability|buy|purchase|sell|checkout|invoice|order|payment|pay|refund|return|contact|phone|email|whatsapp|tracking|track|history|slogan|ingredients?|pure|blend|mix|recipe|research|evidence|business|where are you)\b/i;
+function saleStatus(c:CareContext,id:string){
+ const product=c.products.find(p=>p.id===id);
+ if(!c.live&&!c.preview)return 'I cannot verify current availability right now.';
+ if(!product||!available(product).length)return 'This oil is not currently available to purchase from Cardone’s.';
+ return c.preview?'This oil appears in the preview catalogue only.':c.paused?'This oil is listed, but ordering is currently paused.':'This oil is currently listed for purchase at Cardone’s.';
+}
+function hairRecommendation(q:string,c:CareContext):CareReply{
+ const light=/\b(?:fine|thin strands?|weighed down|lightweight|light(?:er)?(?: finish| oil)?|not heavy|not greasy)\b/i.test(q)&&!/\b(?:not fine|not thin|not lightweight)\b/i.test(q);
+ const damaged=/\b(?:break\w*|broken|split ends?|heat|flat iron|straighten\w*|bleach\w*|colou?r\w*|relax\w*|chemical\w*|overprocess\w*|damag\w*)\b/i.test(q);
+ const intro=damaged?'For damaged or breaking strands, focus first on conditioner, gentle detangling and reducing heat and chemical processing. Oil can improve softness and shine, but it cannot rebuild damaged strands. ':'Try a water-based leave-in conditioner on damp hair; oil alone does not hydrate hair. ';
+ if(light)return guide(intro+'Jojoba oil offers a lighter conditioning finish. '+saleStatus(c,'jojoba')+' Castor oil is richer and may weigh fine hair down; if you choose it, use very little on the ends. Patch test first.','/faq');
+ return guide(intro+'Cardone’s Castor Oil is a rich option for conditioning dry lengths and ends. '+saleStatus(c,'castor')+' Start with a few drops on damp, conditioned lengths and ends, and adjust to avoid buildup. Patch test first.','/faq');
+}
+export function consultationReply(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
+ if(privateOrRisky(q))return null;
+ const previous=history.at(-1);
+ const prior=previous?.role==='assistant'?previous.content:'';
+ const earlier=history.slice(-5).filter(m=>m.role==='user').map(m=>m.content).join(' ');
+ const continuation=!newTopic.test(q)&&!/\b(?:thank you|thanks|never mind|forget it|different question)\b/i.test(q);
+ const recommendation=/\b(?:which|what|best|recommend\w*|suggest\w*|suitable|choose|help me choose|right oil|should i use|good for)\b/i.test(q);
+ const hair=/\b(?:hair|strands|ends|frizz|breakage|split ends)\b/i;
+ const skin=/\b(?:skin|body|face|cuticles|elbows)\b/i;
+ if(/\b(?:best[ -]?sell\w*|top[ -]?sell\w*|most popular|most purchased|sells? the most)\b/i.test(q))return guide('I don’t have verified sales rankings, so I can’t name a best seller. If you are choosing an oil, I can help match one to your needs. '+consultationQuestions.goal);
+ if(continuation&&prior.includes(consultationQuestions.texture)&&/\b(?:fine|thin|thick|coarse|medium|heavy|rich|light|weigh\w*|greasy|normal|not sure|unsure|don.t know|both|yes|no)\b/i.test(q))return hairRecommendation(earlier+' '+q,c);
+ if(continuation&&(prior.includes(consultationQuestions.hair)||prior.includes(consultationQuestions.goal))&&hairConcern.test(q)&&!skin.test(q)&&!/\b(?:what|which|how|why)\b/i.test(q)){
+  if(/\b(?:fine|coarse|thick|weighed down|lightweight)\b/i.test(q))return hairRecommendation(earlier+' '+q,c);
+  return guide(consultationQuestions.texture);
+ }
+ if(continuation&&prior.includes(consultationQuestions.hair)&&/\b(?:not sure|unsure|don.t know|all of|both|everything)\b/i.test(q))return guide('No problem. For general hair care, start with a gentle conditioner and reduce heat and rough handling; oils can improve the feel, not repair damaged strands. '+consultationQuestions.texture);
+ if(continuation&&prior.includes(consultationQuestions.goal)&&hair.test(q)&&!skin.test(q))return guide(consultationQuestions.hair);
+ if(continuation&&prior.includes(consultationQuestions.goal)&&skin.test(q)&&!hair.test(q))return guide(consultationQuestions.skin);
+ if(continuation&&prior.includes(consultationQuestions.skin)&&/\b(?:dry|rough|soft|light|greas\w*|oily|rich|normal|not sure|unsure)\b/i.test(q)){
+  const light=/\b(?:light|lighter|greas\w*|oily)\b/i.test(q);
+  return guide((light?'Jojoba oil offers a lighter cosmetic finish. '+saleStatus(c,'jojoba'):'For dry intact skin, Castor Oil is a rich option to soften the feel of dry areas. '+saleStatus(c,'castor'))+' Apply a small amount to intact skin and patch test first. Stop if irritation occurs.','/faq');
+ }
+ if(continuation&&prior.includes(consultationQuestions.product)&&productIds(q).length===1&&!recommendation){
+  const previousQuestion=history.slice(0,-1).reverse().find(m=>m.role==='user')?.content||'';
+  if(!privateOrRisky(previousQuestion)&&/\b(?:use|apply|how often|how long|drops)\b/i.test(previousQuestion)){
+   const answer=knowledgeAnswer(previousQuestion+' '+q,c.products);
+   if(answer)return guide(answer.answer,answer.path);
+  }
+ }
+ if(newTopic.test(q))return null;
+ if(/\b(?:damaged|broken|missing)\b/i.test(q)&&!hair.test(q)&&!skin.test(q)&&!productIds(q).length)return guide('Could you clarify what is damaged or missing — your hair, a product you received, or something else?');
+ if(recommendation&&hair.test(q)&&!skin.test(q)&&!productIds(q).length){
+  if(!hairConcern.test(q)||/\b(?:damaged hair|hair damage)\b/i.test(q)&&!/\b(?:break\w*|split ends?|heat|bleach\w*|colou?r\w*|relax\w*|chemical\w*|dry\w*|frizz\w*)\b/i.test(q))return guide(consultationQuestions.hair);
+  if(/\b(?:fine|coarse|thick|weighed down|lightweight)\b/i.test(q))return hairRecommendation(q,c);
+  return guide(consultationQuestions.texture);
+ }
+ if(recommendation&&skin.test(q)&&!hair.test(q)&&!productIds(q).length)return guide(consultationQuestions.skin);
+ if(recommendation&&/\boils?\b/i.test(q)&&!productIds(q).length&&!/\b(?:compare|difference|learn|list|all|available)\b/i.test(q))return guide(consultationQuestions.goal);
+ if(!productIds(contextualQuestion(q,history)).length&&/\b(?:how (?:do|should|can) i (?:use|apply|store)|how often|how long (?:do|should|can) i (?:leave|use|apply)|how many drops|can i use|can i apply|is it safe|how to store|shelf life)\b/i.test(q)&&/\b(?:oil|it|this|that|drops|shelf life)\b/i.test(q))return guide(consultationQuestions.product);
+ return null;
+}
+
 export function fallback(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply{
  const query=contextualQuestion(q,history);
  // Privacy, emergencies and medical queries always take precedence.
  if(privateOrRisky(q)&&(!/\b(?:track|tracking|order status|returns?|refund)\b/i.test(q)||/swallow|ingest|drink|severe|difficulty breathing|swelling|allerg|rash|burning|pregnan|baby|infant|child|toddler|eczema|acne|alopecia|hair loss|bald|hair growth/i.test(q))){const direct=safeReply(q,c);if(direct)return direct;}
  if(sensitive(q))return safeReply(q,c)!;
+ const consultation=consultationReply(q,c,history);if(consultation)return consultation;
  const s=query.toLowerCase();
  // Novel practical questions are not product-description or price requests. In guide mode, admit the limitation.
  if(/\b(?:stain|spill|spilled|airplane|aeroplane|airport|flight|luggage|travel|refrigerat\w*|freez\w*|shelf life|expir\w*|rancid|smell|odour|odor|gift|birthday|temperature|storage|store it|changed colou?r)\b/i.test(query)&&!/\b(?:solid|harden|melt)\b/i.test(query))return guide('That is a practical product-care question. I do not have verified guidance for that specific situation in the offline guide. Please contact Cardone’s for product-specific advice.','/contact');
@@ -62,7 +131,8 @@ export function fallback(q:string,c:CareContext,history:readonly CareMessage[]=[
  const knowledge=knowledgeAnswer(query,c.products);if(knowledge)return guide(knowledge.answer,knowledge.path);
  if(/^(?:hello|hi|hey|good morning|good evening|good afternoon|wah gwaan|wagwan|wah gwan)[!. ]*$/i.test(s.trim()))return guide('Welcome to Cardone’s! I’m Cara. Ask me about our oils, care routines, blends, prices, delivery or ordering.','/shop');
  if(/^(?:thanks|thank you|ok|okay|great|perfect)[!. ]*$/i.test(s.trim()))return guide('You’re welcome! Let me know if you have another question.','/help');
- return guide('I don’t have a reliable answer to that specific question in our published information. Could you tell me which product or aspect of your order you mean? If it is something outside our guide, our team can help.','/contact');
+ if(history.at(-1)?.role==='assistant'&&history.at(-1)?.content.includes('Could you tell me a little more about what you are trying to find out or achieve?'))return guide('Thank you for clarifying. I still don’t have verified information to answer that accurately in the offline guide. Our team can help with the specific question.','/contact');
+ return guide('I don’t have a reliable answer to that specific question in our published information. Could you tell me a little more about what you are trying to find out or achieve?');
 }
 export function publicFacts(c:CareContext,q=''){
  return JSON.stringify({knowledge:relevantFacts(q,c.products),store:'Cardone’s Products, packaged in St. Elizabeth, Jamaica. Made with you in mind.',contact:businessContact,live:c.live,paused:c.paused,products:c.products.slice(0,12).map(p=>({name:p.name.slice(0,100),category:p.category,available:available(p).length>0,benefits:p.id==='castor'?['conditions dry hair','adds shine','softens dry skin']:[],variants:available(p).map(v=>({size:v.label.slice(0,60),priceJmd:v.priceJmd}))})),routine:'For dry lengths use water-based leave-in on damp hair, then a few drops of oil. Patch test first. External cosmetic use only. No medical or hair growth claims. Refer children, pregnancy, adverse reactions, complaints and order-specific enquiries to human team.',delivery:deliveryReply('delivery options',c)?.answer,checkout:'Bag, delivery and contact details, invoice, bank transfer outside website, upload proof, confirm reference, preview, submit, independent bank verification. Never provide bank details.'});
