@@ -18,3 +18,8 @@ await writeFile(new URL('favicon.ico',dir),Buffer.concat([header,...images]));
 const manifest=JSON.parse(await readFile(new URL('site.webmanifest',dir),'utf8'));
 for(const icon of manifest.icons){const m=await sharp(await readFile(new URL(icon.src.split('?')[0].slice(1),dir))).metadata();if(icon.sizes!==m.width+'x'+m.height)throw Error('Manifest icon dimensions');}
 console.log('All Cardone’s icon assets generated and validated.');
+
+const social=await sharp(await readFile(new URL('images/cardones-collection-campaign.webp',dir))).resize(1200,630,{fit:'contain',background:'#153c2e'}).flatten({background:'#153c2e'}).jpeg({quality:86,mozjpeg:true}).toBuffer();
+await writeFile(new URL('og-cardones.jpg',dir),social);
+const socialMeta=await sharp(social).metadata();
+if(socialMeta.width!==1200||socialMeta.height!==630||socialMeta.format!=='jpeg')throw Error('Social preview dimensions');

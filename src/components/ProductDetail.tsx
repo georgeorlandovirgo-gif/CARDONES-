@@ -8,11 +8,12 @@ import { useState } from "react";
 import {useDialog} from "./useDialog";
 import { ProductVisual } from "@/components/ProductVisual";
 import { useStore } from "@/components/StoreProvider";
-import type { Product } from "@/lib/catalog";
+import { products as catalogueDefaults, type Product } from "@/lib/catalog";
 import { jmd } from "@/lib/money";
 import { useCatalog } from "@/components/CatalogProvider";
 export function ProductDetail({ product }: { product: Product }) {
-  const catalog=useCatalog(); product=catalog.find(p=>p.id===product.id)||product;
+  // Keep the server-provided, live product on initial render; refresh only from a fetched catalogue.
+  const catalog=useCatalog(); if(catalog!==catalogueDefaults)product=catalog.find(p=>p.id===product.id)||product;
   const [selected,setSelected] = useState(product.variants[0].id);
   const [qty,setQty]=useState(1);
   const [zoom,setZoom]=useState(false);

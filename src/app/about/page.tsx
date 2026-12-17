@@ -1,9 +1,10 @@
+import {pageSeo} from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { assetUrl } from "@/lib/asset-url";
 import { ArrowRight, Heart, Leaf, MapPin } from "lucide-react";
 
-export const metadata: Metadata = {title:"Our Story",description:"Discover the story of Cardone’s Products, established in Jamaica in 2021 with a vision of providing high-quality oils."};
+export const metadata:Metadata=pageSeo("/about","Our Story — Jamaican Family Business","Meet Cardone’s Products, a Jamaican family business established in 2021 and focused on thoughtfully presented hair and skin oils.");
 
 export default function AboutPage(){
  return <>

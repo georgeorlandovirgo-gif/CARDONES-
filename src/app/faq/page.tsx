@@ -1,10 +1,11 @@
+import {pageSeo} from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {assetUrl} from "@/lib/asset-url";
 import styles from "./rituals.module.css";
 import BlendStudio from "./BlendStudio";
 import {blends} from "@/lib/oil-blends";
-export const metadata: Metadata={title:"Hair & Skin Care Routines",description:"Discover thoughtful botanical oil routines for wash day, everyday styling and body care."};
+export const metadata:Metadata=pageSeo("/faq","Botanical Oil Routines for Hair & Skin","Explore practical hair, scalp and skin care routines using botanical oils, with guidance on safe application and product-specific precautions.");
 const sources=[
  ["American Academy of Dermatology — Curly hair care","https://www.aad.org/public/everyday-care/hair-scalp-care/hair/curly-hair-care"],
  ["American Academy of Dermatology — Black hair care","https://www.aad.org/public/everyday-care/hair-scalp-care/hair/care-african-american"],

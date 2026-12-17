@@ -1,11 +1,9 @@
+import {pageSeo} from "@/lib/seo";
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {businessContact} from '@/lib/business-contact';
 
-export const metadata:Metadata={
- title:"Terms and Conditions of Sale",
- description:"Read the Cardone’s Products terms for cosmetic oils, payment, delivery, returns and customer protections in Jamaica."
-};
+export const metadata:Metadata=pageSeo("/terms-and-conditions","Terms and Conditions of Sale","Read Cardone’s Products terms for cosmetic oils, payment, delivery, returns and customer protections in Jamaica.");
 
 const sections: Array<{title:string;clauses:Array<[string,string]>}> = [
  {title:"1. Products and intended use",clauses:[

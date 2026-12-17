@@ -7,7 +7,9 @@ import { ProductCard } from "@/components/ProductCard";
 import { FeaturedCollection } from "@/components/FeaturedCollection";
 import { assetUrl } from "@/lib/asset-url";
 
-export default function HomePage(){ return <><TestimonialPopup/>
+import { pageSeo, HOME_TITLE, HOME_DESCRIPTION, brandGraph, safeJsonLd, isDemo } from "@/lib/seo";
+export const metadata=pageSeo("/",HOME_TITLE,HOME_DESCRIPTION);
+export default function HomePage(){ return <>{!isDemo&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(brandGraph())}}/>}<TestimonialPopup/>
   <section className="hero hero-campaign" style={{"--campaign-image": `url(${assetUrl("/images/cardones-collection-campaign.webp")})`, "--campaign-mobile-image": `url(${assetUrl("/images/cardones-mobile-campaign.webp")})`} as CSSProperties}>
     <div className="hero-campaign-picture" aria-hidden="true" />
     <div className="container campaign-layout">

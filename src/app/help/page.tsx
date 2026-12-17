@@ -1,6 +1,7 @@
+import {pageSeo} from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
-export const metadata: Metadata={title:"Frequently Asked Questions"};
+export const metadata:Metadata=pageSeo("/help","Frequently Asked Questions — Orders & Delivery","Find answers about Cardone’s online orders, bank transfer, delivery, collection and cosmetic oil use in Jamaica.");
 const faqs=[
   ["Can I buy oils that say “Price on request”?","Contact our team for a quotation. Only items with a listed payable price can be included in an online invoice."],
   ["How do I place an order?","Add available items, choose delivery and enter your name, address, telephone and email. Generate and save your invoice, pay by bank transfer, then upload proof and submit your order before closing the page. Cardone’s verifies the funds before processing and dispatch."],
