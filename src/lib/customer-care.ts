@@ -78,7 +78,7 @@ export function consultationReply(q:string,c:CareContext,history:readonly CareMe
  const prior=previous?.role==='assistant'?previous.content:'';
  const earlier=history.slice(-5).filter(m=>m.role==='user').map(m=>m.content).join(' ');
  const continuation=!newTopic.test(q)&&!/\b(?:thank you|thanks|never mind|forget it|different question)\b/i.test(q);
- const recommendation=/\b(?:which|what|best|recommend\w*|suggest\w*|suitable|choose|help me choose|right oil|should i use|good for)\b/i.test(q);
+ const recommendation=!/^\s*(?:how|when|where|why)\b/i.test(q)&&/\b(?:which|what (?:kind of )?(?:oil|product)|what should i use|best|recommend\w*|suggest\w*|suitable|choose|help me choose|right oil|should i use|good for)\b/i.test(q);
  const hair=/\b(?:hair|strands|ends|frizz|breakage|split ends)\b/i;
  const skin=/\b(?:skin|body|face|cuticles|elbows)\b/i;
  if(/\b(?:best[ -]?sell\w*|top[ -]?sell\w*|most popular|most purchased|sells? the most)\b/i.test(q))return guide('I don’t have verified sales rankings, so I can’t name a best seller. If you are choosing an oil, I can help match one to your needs. '+consultationQuestions.goal);
