@@ -9,19 +9,19 @@
   "theme_color": "#153c2e",
   "icons": [
     {
-      "src": "/android-chrome-192x192.png?v=20261214",
+      "src": "/android-chrome-192x192.png?v=20261216",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/android-chrome-512x512.png?v=20261214",
+      "src": "/android-chrome-512x512.png?v=20261216",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/maskable-icon-512x512.png?v=20261214",
+      "src": "/maskable-icon-512x512.png?v=20261216",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

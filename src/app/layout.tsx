@@ -15,8 +15,8 @@ export const metadata: Metadata = {
   title: { default: "Cardone’s Products | Botanical Oils, Beautifully Bottled", template: "%s | Cardone’s Products" },
   description: "Shop Cardone’s collection of beautifully presented hair and skin oils, packaged in St. Elizabeth, Jamaica. Made with you in mind.",
   applicationName: "Cardone’s Products",
-  manifest: "/site.webmanifest?v=20261214",
-  icons: { icon: [{url:"/favicon.ico?v=20261214",sizes:"16x16 32x32 48x48"},{url:"/favicon-16x16.png?v=20261214",type:"image/png",sizes:"16x16"},{url:"/favicon-32x32.png?v=20261214",type:"image/png",sizes:"32x32"},{url:"/favicon.svg?v=20261214",type:"image/svg+xml",sizes:"any"}], apple:[{url:"/apple-touch-icon.png?v=20261214",sizes:"180x180"}] },
+  manifest: "/site.webmanifest?v=20261216",
+  icons: { icon: [{url:"/favicon.ico?v=20261216",sizes:"16x16 32x32 48x48"},{url:"/favicon-16x16.png?v=20261216",type:"image/png",sizes:"16x16"},{url:"/favicon-32x32.png?v=20261216",type:"image/png",sizes:"32x32"},{url:"/favicon.svg?v=20261216",type:"image/svg+xml",sizes:"any"}], apple:[{url:"/apple-touch-icon.png?v=20261216",sizes:"180x180"}] },
   appleWebApp: {capable:true,title:"Cardone’s",statusBarStyle:"default"},
   robots: process.env.NEXT_PUBLIC_STORE_DEMO === "1" ? { index:false, follow:false } : { index:true, follow:true },
 };
