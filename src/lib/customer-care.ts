@@ -48,6 +48,35 @@ export function safeReply(q:string,c:CareContext):CareReply|null{
  if(/checkout|invoice|bank|transfer|pay|place.*order|how.*order/.test(s))return guide('Add an available product to your bag, select delivery and enter your details. Generate your invoice, transfer the amount using only the account shown on your invoice, upload proof, confirm the transaction ID, preview and submit. Cardone’s verifies the funds before dispatch.'+(c.paused?' Ordering is currently paused.':''),'/checkout');
  return null;
 }
+// Practical packaging advice must work even without AI or a live catalogue.
+const packageNoun=/\b(?:bottles?|containers?|packaging|glass jars?|woozy)\b/i;
+const cleanIntent=/\b(?:clean\w*|wash\w*|rinse\w*|degreas\w*|residue|leftover oil|(?:remove|extract|get (?:rid of|out)) (?:the )?(?:(?:castor|coconut|olive|jojoba|avocado|palm|rosemary|remaining|thick|sticky|old) ){0,3}oil|oil out|sticky|greas\w*|soap|detergent|vinegar|alcohol)\b/i;
+const purposeQuestion='Is the bottle for personal reuse, recycling, or refilling with oil for sale?';
+const purposeReply=/\b(?:personal|for myself|at home|recycl\w*|dispos\w*|for sale|resell\w*|commercial|customers?|production|rebottl\w*|retail|sell(?:ing)?|business|refill\w*)\b/i;
+export function packagingCareReply(q:string,history:readonly CareMessage[]=[]):CareReply|null{
+ if(privateOrRisky(q))return null;
+ const lastUser=history.filter(m=>m.role==='user').slice(-2).map(m=>m.content).join(' ');
+ const prior=history.at(-1)?.role==='assistant'?history.at(-1)!.content:'';
+ const preceding=history.at(-1)?.role==='assistant'?history.slice(0,-1).reverse().find(m=>m.role==='user')?.content||'':history.at(-1)?.content||'';
+ const priorCleaning=(cleanIntent.test(preceding)&&packageNoun.test(lastUser))||prior.includes(purposeQuestion);
+ const explicit=packageNoun.test(q)&&cleanIntent.test(q)&&!/\b(?:ingredients?|composition|contains?|made of)\b/i.test(q);
+ const contextual=priorCleaning&&(/^\s*(?:it[’']?s|its|it is|it has|a |the |[0-9]|five|yes|no|for |personal|recycl|commercial|refill)/i.test(q)||/\b(?:oz|ounce|once|ml|woozy|fluzzy|narrow.neck|glass|plastic)\b/i.test(q)||cleanIntent.test(q)||purposeReply.test(q));
+ // A fresh sales, shipping, product-health, or returns enquiry is not a cleaning follow-up.
+ if(/\b(?:price|cost|delivery|shipping|courier|stock|available|buy|refund|return programme|return policy|hair|scalp|skin)\b/i.test(q)&&!explicit)return null;
+ if(!explicit&&!contextual&&!(packageNoun.test(lastUser)&&cleanIntent.test(q)&&!/\b(?:hair|scalp|skin|clothes|floor|clothing)\b/i.test(q)))return null;
+ const details=contextual?lastUser+' '+q:q;
+ const commercial=/\b(?:for sale|resell\w*|commercial|customers?|production|rebottl\w*|retail|sell(?:ing)?|business)\b/i.test(q)&&!/\b(?:not|never)\s+(?:for\s+)?(?:sale|commercial|selling|reselling)\b/i.test(q);
+ const personal=/\b(?:personal|for myself|at home)\b/i.test(q);
+ const recycling=/\b(?:recycl\w*|dispos\w*)\b/i.test(q);
+ const narrow=/\b(?:woozy|fluzzy|fuzzy|narrow.neck|(?:5|five)\s*(?:fl\s*)?(?:oz|ounces?|once)|148\s*ml)\b/i.test(details);
+ const glass=/\bglass\b/i.test(details)&&!/\bplastic\b/i.test(q);
+ const intro=narrow?'For a small, narrow-necked bottle, shaking the cleaning solution is more practical than trying to fit a sponge inside. ':'';
+ if(commercial)return guide('For refilling bottles for sale, I recommend new, suitable cosmetic packaging. Household washing alone does not establish that a used bottle is safe for commercial refilling. If you intend to reuse containers, establish a documented, validated cleaning and hygiene procedure that checks for residues and contamination, completely dries the container and addresses caps and liners. Do not refill until the process is verified. Contact the appropriate local regulator for applicable requirements.','/contact');
+ if(recycling)return guide('Drain the remaining oil into a suitable waste container rather than down the sink. Wash the bottle using warm water and a little grease-cutting dishwashing liquid, shake, and rinse thoroughly. Follow your local recycler’s rules for glass, caps and acceptable residue; requirements vary.');
+ const basic=intro+'Drain out as much oil as possible into a suitable waste container. Add warm (not boiling) water and a little grease-cutting dishwashing liquid, close the bottle securely and shake. Let it soak, then rinse thoroughly. Repeat if an oily film remains and let it air-dry completely on a clean rack. '+(glass?'Avoid sudden temperature changes in glass. ':'')+'Vinegar is not a reliable oil degreaser; rubbing alcohol is flammable and is not a substitute for verified cleaning. ';
+ return guide(basic+(personal?'For personal reuse, keep the bottle for suitable non-food purposes only. Do not use it for food or drinking water.':purposeQuestion));
+}
+
 // A short, bounded consultation works without the language model or an AI quota.
 // Questions are recognizable in the preceding assistant message; unrelated new topics reset the flow.
 const consultationQuestions={
@@ -119,6 +148,7 @@ export function fallback(q:string,c:CareContext,history:readonly CareMessage[]=[
  // Privacy, emergencies and medical queries always take precedence.
  if(privateOrRisky(q)&&(!/\b(?:track|tracking|order status|returns?|refund)\b/i.test(q)||/swallow|ingest|drink|severe|difficulty breathing|swelling|allerg|rash|burning|pregnan|baby|infant|child|toddler|eczema|acne|alopecia|hair loss|bald|hair growth/i.test(q))){const direct=safeReply(q,c);if(direct)return direct;}
  if(sensitive(q))return safeReply(q,c)!;
+ const practical=packagingCareReply(q,history);if(practical)return practical;
  const consultation=consultationReply(q,c,history);if(consultation)return consultation;
  const s=query.toLowerCase();
  // Novel practical questions are not product-description or price requests. In guide mode, admit the limitation.

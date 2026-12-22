@@ -51,3 +51,23 @@ test('clarification works for non-hair questions and resets for new topics',()=>
  assert.match(use.answer,/Which oil/);
  assert.match(fallback('Jojoba',c,[{role:'user',content:'How often should I use the oil?'},{role:'assistant',content:use.answer}]).answer,/After styling/);
 });
+
+test('practical bottle cleaning gives feasible degreasing steps and clarifies intended reuse',()=>{
+ const first=fallback('What household item can I use to remove thick castor oil from inside a 5 oz woozy bottle?',c);
+ assert.match(first.answer,/grease-cutting dishwashing liquid/);assert.match(first.answer,/shake/);assert.match(first.answer,/personal reuse, recycling, or refilling/);
+ assert.doesNotMatch(first.answer,/amber|soak (?:the bottle )?in vinegar|apply baking soda/i);
+ const history=[{role:'user' as const,content:'How can I get rid of the castor oil inside my bottle?'},{role:'assistant' as const,content:'What sort of bottle is it?'}];
+ const follow=fallback('Its q 5 once fluzzy bottle',c,history);assert.match(follow.answer,/narrow-necked/);assert.match(follow.answer,/dishwashing liquid/);assert.match(follow.answer,/for sale/);
+ const next=[...history,{role:'user' as const,content:'Its q 5 once fluzzy bottle'},{role:'assistant' as const,content:follow.answer}];
+ assert.match(fallback('For refilling bottles for sale',c,next).answer,/validated cleaning/);
+ assert.match(fallback('Personal reuse',c,next).answer,/non-food/);
+ assert.match(fallback('Recycling',c,next).answer,/local recycler/);
+ assert.match(fallback('How much is castor oil?',c,next).answer,/1,800/);
+ assert.match(fallback('My bottle arrived broken',c,next).answer,/specific enquiry/);
+});
+test('cleaning context can span turns without assuming bottle material or purpose',()=>{
+ const history=[{role:'user' as const,content:'I have an empty glass bottle with castor oil in it'},{role:'assistant' as const,content:'What are you trying to do?'}];
+ assert.match(fallback('What can I use to get rid of the oil easy?',c,history).answer,/dishwashing liquid/);
+ assert.match(fallback('How do I clean oil residue from a plastic bottle?',c).answer,/dishwashing liquid/);
+ assert.doesNotMatch(fallback('How do I clean oil residue from a plastic bottle?',c).answer,/Avoid sudden temperature changes in glass/);
+});
