@@ -20,4 +20,17 @@ export function requestedQuantity(raw:string){
  const n=Number(m[1])||words.indexOf(m[1]);return n>=1&&n<=20?n:1;
 }
 
-export function bagIntent(raw:string){const q=jamaicanQuestion(raw).toLowerCase();if(/\b(?:not|never|don't|cancel)\b/.test(q))return null;if(/\b(?:remove|delete)\b|\btake\b.*\bout\b/.test(q))return 'remove';if(/\b(?:go to|carry me to|take me to|open)\s+(?:the\s+)?checkout\b/.test(q))return 'checkout';return null;}
+export function bagIntent(raw:string){
+ const q=jamaicanQuestion(raw).toLowerCase().trim();
+ if(/\b(?:not|never|don't|cancel)\b/.test(q))return null;
+ if(/\b(?:go to|carry me to|take me to|open)\s+(?:the\s+)?checkout\b/.test(q))return 'checkout';
+ // "Remove oil from a bottle/hair/cloth" is practical care, not a shopping action.
+ // Require an explicit cart target or a short, direct product-removal command.
+ if(/^(?:how|what|which|why|where|when)\b/.test(q)||/\b(?:clean\w*|wash\w*|residue|stain|spil\w*|grease|scalp|hair|skin|clothes|inside|outside)\b/.test(q))return null;
+ const command=q.replace(/^(?:please\s+|(?:can|could|would|will) you\s+|i (?:want|need) (?:you )?to\s+)+/,'').replace(/[.!?]+$/,'').trim();
+ if(!/^(?:remove|delete|take)\b/.test(command))return null;
+ if(/\b(?:bag|cart|basket)\b/.test(command)&&(/\b(?:remove|delete)\b/.test(command)||/\btake\b.*\bout\b/.test(command)))return 'remove';
+ if(/\bfrom\b/.test(command))return null;
+ if(/^(?:remove|delete)\s+(?:(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:bottles? of\s+)?)?(?:the\s+)?(?:castor|coconut|olive|jojoba|avocado|palm|rosemary)(?:\s+oil)?$/.test(command))return 'remove';
+ return null;
+}
