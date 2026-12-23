@@ -2,6 +2,7 @@ import {businessContact,businessContactText} from './business-contact';
 import {knowledgeAnswer,relevantFacts,contextualQuestion,productIds} from './care-knowledge';
 import type {Product} from './catalog';
 import {ZIP_MAIL_BASE_RATES_JMD as rates} from './zip-mail';
+import {deliveryIntent,deliveryPlace,deliveryChoiceQuestion,directDeliveryIntent} from './cara-intent';
 export type CareMessage={role:'user'|'assistant';content:string};
 export type CareContext={products:Product[];live:boolean;paused:boolean;delivery?:boolean;preview?:boolean};
 export type CareReply={answer:string;mode:'guide'|'ai';path?:string};
@@ -12,15 +13,35 @@ const orderProblem=(s:string)=>/\b(?:refund|complaint|wrong order)\b/i.test(s)||
 export function privateOrRisky(s:string){return sensitive(s)||orderProblem(s)||/\b(?:wrong order|where is my order|track my order|order status|payment verified|verify my payment|allerg\w*|rash|swelling|burning|pregnan\w*|baby|infant|child|children|toddler|eczema|acne|alopecia|hair loss|bald\w*|hair growth|ingest\w*|swallow\w*|drink\w*)\b/i.test(s);}
 const guide=(answer:string,path?:string):CareReply=>({answer,mode:'guide',path});
 const available=(p:Product)=>p.variants.filter(v=>v.available&&v.stockCount!==0&&v.priceJmd!==null);
+// A greeting is conversational, not a request for a product consultation.
+export function socialReply(q:string):CareReply|null{
+ const s=q.trim().toLowerCase().replace(/[’']/g,"'").replace(/[!?.]+$/g,'').trim();
+ if(/^(?:(?:hi|hello|hey|good (?:morning|afternoon|evening))[, ]+)?(?:how are you(?: doing)?|how's it going|how are things|how do you do|how are u|how r u)(?: today)?$/.test(s))return guide('I’m doing well, thank you for asking! How can I help you today?');
+ if(/^(?:hi|hello|hey|good morning|good afternoon|good evening|wah gwaan|wagwan|wah gwan)$/.test(s))return guide('Hello! Welcome to Cardone’s. How can I help you today?');
+ if(/^(?:thanks|thank you|thank you so much|many thanks|ok|okay|great|perfect)$/.test(s))return guide('You’re welcome! Let me know if there’s anything else I can help with.');
+ return null;
+}
 export function deliveryReply(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
- const s=q.toLowerCase();
- const intent=/\b(?:deliver\w*|ship\w*|courier\w*|zip\s*mail|knutsford|tara|dispatch\w*|drop[ -]?off|post office|pick[ -]?up|send.*(?:order|product|bottle|oil|parcel|package))\b/i;
- const location=/\b(?:kingston|st\.?\s*andrew|st\.?\s*catherine|clarendon|manchester|st\.?\s*elizabeth|westmoreland|hanover|st\.?\s*james|trelawny|st\.?\s*ann|st\.?\s*mary|portland|st\.?\s*thomas|hopewell|sandy bay|lucea|negril|montego bay|mandeville|ocho rios|spanish town|portmore|may pen|black river|jamaica)\b/i;
- const follow=history.slice(-2).some(m=>intent.test(m.content))&&(location.test(s)||/^(?:and |what about |how much|how long|when|where|is it free|can i)/i.test(s));
- if(!intent.test(s)&&!follow&&!(location.test(s)&&/\b(?:get|receive|send|reach|order|buy|available|service|cover|live|located|in|to)\b/.test(s)&&!/\b(?:made|packaged|based|your store|your business|your company)\b/.test(s)))return null;
- const free=/\b(?:hopewell|sandy bay|lucea|negril)\b/i.test(s);
- const intro=free?'Free location drop-off is available at the designated location in Hopewell, Sandy Bay, Lucea or Negril. This is not free home delivery.':location.test(s)?'Cardone’s arranges courier delivery across Jamaica, including Kingston, subject to courier coverage and enabled delivery areas. Free location drop-off is limited to Hopewell, Sandy Bay, Lucea and Negril.':'Cardone’s arranges delivery across Jamaica, subject to courier coverage and enabled delivery areas. Free location drop-off is available in Hopewell, Sandy Bay, Lucea and Negril only.';
- return guide(intro+' Knutsford Express: depot collection; Tara: office pickup or address delivery. These courier fees are paid separately to the courier. Zip Mail prepaid: '+money(rates.post_to_post)+' post office to post office or '+money(rates.post_to_door)+' post office to door, up to 10 lb including packaging. Cardone’s contacts you if the parcel exceeds 10 lb or prepaid shipping is insufficient. Dispatch is Wednesday or Saturday after cleared payment verification; arrival is not guaranteed.'+(c.delivery===false?' Delivery is currently disabled.':'')+(c.paused?' Ordering is currently paused.':''),'/policies');
+ if(!deliveryIntent(q,history))return null;
+ const previous=history.slice(-3).reverse().find(m=>m.role==='user'&&directDeliveryIntent(m.content));
+ const place=deliveryPlace(q)||deliveryPlace(previous?.content||'');
+ const local=place.toLowerCase();
+ const free=/^(?:hopewell|sandy bay|lucea|negril)$/i.test(local);
+ const named=place&&local!=='jamaica'?place.replace(/\b\w/g,m=>m.toUpperCase()):'';
+ const home=/\b(?:home delivery|to (?:my|the) (?:home|door|address|house)|door(?:step)?(?: delivery)?|address delivery|home please|at home)\b/i.test(q)&&!/\b(?:not|no)\s+(?:home|door|address)\b/i.test(q);
+ const collect=/\b(?:collect\w*|pick[ -]?up|depot|post office to post office)\b/i.test(q)&&!/\b(?:not|no)\s+(?:collect\w*|pick[ -]?up)\b/i.test(q);
+ const status=c.delivery===false?' Delivery is currently disabled.':!c.live&&!c.preview?' I cannot verify current delivery availability.':'';
+ const pause=c.paused?' Ordering is currently paused.':'';
+ const dispatch='Dispatch is Wednesday or Saturday after cleared payment verification; arrival is not guaranteed.';
+ const limit='Zip Mail prepaid rates cover up to 10 lb including packaging; we contact you if the parcel is heavier or prepaid postage is insufficient.';
+ const freeLocations='Free drop-off at designated points: Hopewell, Sandy Bay, Lucea and Negril (not home delivery).';
+ // Broad policy question: retain the complete list for customers and the AI toolbox.
+ if(!named&&!home&&!collect&&!/\b(?:cheapest|best|fastest|convenient|lowest cost)\b/i.test(q))return guide('Cardone’s arranges delivery across Jamaica, subject to courier coverage and enabled delivery areas. '+freeLocations+' Knutsford Express: depot collection; Tara: office pickup or address delivery. These courier fees are paid separately to the courier. Zip Mail prepaid: '+money(rates.post_to_post)+' post office to post office or '+money(rates.post_to_door)+' post office to door. '+limit+' '+dispatch+status+pause,'/policies');
+ const intro=named?'For '+named+', ':'For delivery within Jamaica, ';
+ const pickup='Zip Mail post office collection is '+money(rates.post_to_post)+' prepaid; Knutsford Express and Tara office pickup are other collection options, with fees paid separately to the courier.';
+ const door='Zip Mail to your door is '+money(rates.post_to_door)+' prepaid; Tara address delivery is also an option, with its fee paid separately to the courier.';
+ const option=home&&!collect?door:collect&&!home?(free?'Free drop-off at the designated location is available there. ': '')+pickup: (free?'You can collect at the designated free drop-off location. ': '')+'Zip Mail is '+money(rates.post_to_post)+' for post office collection or '+money(rates.post_to_door)+' for delivery to your door. Knutsford depot collection and Tara pickup or address delivery are alternatives (courier fees paid separately).';
+ return guide(intro+option+' '+(!free&&named?freeLocations+' ':'')+limit+' Subject to coverage and enabled delivery areas. '+dispatch+status+pause+(!home&&!collect&&c.delivery!==false&&!c.paused?' '+deliveryChoiceQuestion:''),'/policies');
 }
 export function safeReply(q:string,c:CareContext):CareReply|null{
  const s=q.toLowerCase();
@@ -147,10 +168,11 @@ export function consultationReply(q:string,c:CareContext,history:readonly CareMe
 // generative model cannot override verified business policies or consultations.
 export function playbookGuide(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
  if(privateOrRisky(q))return fallback(q,c,history);
+ const social=socialReply(q);if(social)return social;
+ const shipping=deliveryReply(q,c,history);if(shipping)return shipping;
  const practical=packagingCareReply(q,history);if(practical)return practical;
  const consultation=consultationReply(q,c,history);if(consultation)return consultation;
  const clarification=practicalClarification(q,history);if(clarification)return clarification;
- const shipping=deliveryReply(q,c,history);if(shipping)return shipping;
  const query=contextualQuestion(q,history);
  const notBusiness=/\b(?:clean\w*|wash|stain\w*|spill\w*|remove|blend|mix|apply|drops?|hair care|skin care|recycl\w*|refill|storage|shelf life|travel|gift)\b/i;
  // Only explicit transactional requests bypass the model; "how much oil to
@@ -185,6 +207,9 @@ export function fallback(q:string,c:CareContext,history:readonly CareMessage[]=[
  // Privacy, emergencies and medical queries always take precedence.
  if(privateOrRisky(q)&&(!/\b(?:track|tracking|order status|returns?|refund)\b/i.test(q)||/swallow|ingest|drink|severe|difficulty breathing|swelling|allerg|rash|burning|pregnan|baby|infant|child|toddler|eczema|acne|alopecia|hair loss|bald|hair growth/i.test(q))){const direct=safeReply(q,c);if(direct)return direct;}
  if(sensitive(q))return safeReply(q,c)!;
+ const social=socialReply(q);if(social)return social;
+ // New delivery intent must take precedence over the product consultation.
+ if(!privateOrRisky(q)){const shipping=deliveryReply(q,c,history);if(shipping)return shipping;}
  const practical=packagingCareReply(q,history);if(practical)return practical;
  const consultation=consultationReply(q,c,history);if(consultation)return consultation;
  const s=query.toLowerCase();
