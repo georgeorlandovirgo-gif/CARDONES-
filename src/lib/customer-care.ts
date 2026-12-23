@@ -149,6 +149,7 @@ export function playbookGuide(q:string,c:CareContext,history:readonly CareMessag
  if(privateOrRisky(q))return fallback(q,c,history);
  const practical=packagingCareReply(q,history);if(practical)return practical;
  const consultation=consultationReply(q,c,history);if(consultation)return consultation;
+ const clarification=practicalClarification(q,history);if(clarification)return clarification;
  const shipping=deliveryReply(q,c,history);if(shipping)return shipping;
  const query=contextualQuestion(q,history);
  const notBusiness=/\b(?:clean\w*|wash|stain\w*|spill\w*|remove|blend|mix|apply|drops?|hair care|skin care|recycl\w*|refill|storage|shelf life|travel|gift)\b/i;
@@ -175,7 +176,7 @@ export function practicalClarification(q:string,history:readonly CareMessage[]=[
   {match:/\b(?:gift|birthday)\b/i,known:/\b(?:hair|skin|budget|dry|conditioning)\b/i,ask:'Is the gift mainly for hair care or skin care, and what would you like it to help with?'}
  ];
  const topic=topics.find(t=>t.match.test(q));
- if(topic&&!topic.known.test(q)&&!previous.includes(topic.ask))return guide(topic.ask);
+ if(topic&&!topic.known.test(q)&&!previous.includes(topic.ask)&&!history.slice(-3).some(m=>m.role==='user'&&topic.known.test(m.content)&&topic.match.test(m.content)))return guide(topic.ask);
  return null;
 }
 
