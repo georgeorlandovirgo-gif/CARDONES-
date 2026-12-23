@@ -4,6 +4,8 @@ import {jamaicanQuestion} from './cara-language';
 export function shoppingSelection(raw:string,history:readonly {role:string;content:string}[],products:Product[]){
  const q=jamaicanQuestion(raw).toLowerCase();
  if(!/\b(show|buy|add|put|remove|take|cheaper|price|cost|available|bag|cart|compare)\b/.test(q))return [];
+ if(/\b(?:overseas|abroad|international|worldwide|outside jamaica|take care|did i|i never|i didn.t|i did not|not what i|you assumed)\b/.test(q))return [];
+ if(!productIds(q).length&&/\b(?:buy|purchase)\b/.test(q)&&! /\b(?:it|them|one|that|two|bag|cart|available|price|cost|show|compare)\b/.test(q))return [];
  if(/\b(delivery|shipping|courier|refund|payment|order status|remove|delete|not|never|don't|cancel)\b/.test(q)||/\btake\b.*\bout\b/.test(q))return [];
  let ids=productIds(q);
  if(!ids.length&&/\b(it|them|one|that|two|bag|cart)\b/.test(q)){
