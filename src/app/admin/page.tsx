@@ -1,4 +1,5 @@
 'use client';
+import {CaraIntelligenceCentre} from '@/components/CaraIntelligenceCentre';
 import {BankVerification} from '@/components/BankVerification';
 import {ZipMailWeightCalculator} from '@/components/ZipMailWeightCalculator';
 import {StorageDashboard} from '@/components/StorageDashboard';
@@ -11,7 +12,7 @@ import {ZIP_MAIL_BASE_RATES_JMD,ZIP_MAIL_EXTRA_POUND_JMD,ZIP_MAIL_RATE_SOURCE} f
 import {products as sampleProducts,type Product} from '@/lib/catalog';
 
 type RecordData=Record<string,unknown>;
-type DashboardTab='overview'|'settings'|'products'|'orders'|'audit'|'testimonials'|'traffic'|'storage';
+type DashboardTab='overview'|'settings'|'products'|'orders'|'audit'|'testimonials'|'traffic'|'storage'|'cara';
 const blankSettings:RecordData={available_parishes:[...parishes],phone:'',whatsapp:'',email:'',instagram:'',facebook:'',location:'St. Elizabeth, Jamaica',contact_hours:'',
  bank_enabled:false,bank_name:'',bank_holder:'',bank_account:'',bank_branch:'',bank_type:'',bank_instructions:'',
  cod_enabled:false,whatsapp_enabled:false,delivery_enabled:true,pickup_enabled:true,delivery_information:'',pickup_information:'',
@@ -67,7 +68,7 @@ export default function AdminPage(){
   const res=await fetch(`/api/admin${body?'':`?section=${section}`}`,{method:body?'POST':'GET',credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});
   const result=await res.json();if(!res.ok)throw Error(result.error||'Store request failed.');return result;
  }
- async function load(which:DashboardTab){setMessage('');setBusy(true);setTab(which);if(which==='testimonials'||which==='traffic'||which==='storage'){setBusy(false);return;}
+ async function load(which:DashboardTab){setMessage('');setBusy(true);setTab(which);if(which==='testimonials'||which==='traffic'||which==='storage'||which==='cara'){setBusy(false);return;}
   try{const r=await request(which);if(which==='settings')setSettings(Object.fromEntries(Object.keys(blankSettings).map(key=>[key,r.settings?.[key]??blankSettings[key]])));if(which==='products'){setProducts(r.products);setVariants(r.variants);}if(which==='orders')setOrders(r.orders);if(which==='audit')setAudits(r.audit);if(which==='overview')setSummary(r);}catch(e){setMessage(e instanceof Error?e.message:'Unable to load.');}finally{setBusy(false);}
  }
  useEffect(()=>{if(authorized)void load('overview');},[authorized]);
@@ -85,8 +86,9 @@ export default function AdminPage(){
  featured:v.featured,active:v.active,badge:v.badge,sortOrder:v.sort_order,
  variants:variants.filter(x=>x.product_id===v.id).map(x=>({id:x.id,label:x.label,ml:x.ml,priceJmd:x.price_jmd,available:x.available,stockCount:x.stock_count}))});
  return <section className="admin-shell"><div className="container"><div className="admin-top"><div><span className="eyebrow">CARDONE’S PRODUCTS · OWNER ONLY</span><h1>Store management</h1></div><a href="/checkout?ownerTest=1" className="button button-outline-dark">Test checkout</a><button className="button button-outline-dark" onClick={()=>window.location.assign('/cdn-cgi/access/logout')}><LogOut size={17}/> Sign out</button></div>
- <nav className="admin-tabs" aria-label="Store management">{(['overview','settings','products','orders','testimonials','traffic','storage','audit'] as const).map(name=><button key={name} className={tab===name?'selected':''} onClick={()=>void load(name)}>{name==='audit'?'Change history':name[0].toUpperCase()+name.slice(1)}</button>)}</nav>
+ <nav className="admin-tabs" aria-label="Store management">{(['overview','settings','products','orders','testimonials','traffic','storage','cara','audit'] as const).map(name=><button key={name} className={tab===name?'selected':''} onClick={()=>void load(name)}>{name==='cara'?'Cara Intelligence':name==='audit'?'Change history':name[0].toUpperCase()+name.slice(1)}</button>)}</nav>
  {message&&<p role="status" className="status-note">{message}</p>}
+ {tab==='cara'&&<CaraIntelligenceCentre/>}
  {tab==='overview'&&<div className="admin-metrics">{[['Orders',summary.ordersCount],['Completed orders',summary.completed],['Completed-order value (JMD)',summary.verifiedRevenueJmd],['Awaiting payment review',summary.awaitingPayment]].map(([a,b])=><div key={String(a)}><span>{String(a)}</span><strong>{b===undefined?'—':Number(b).toLocaleString('en-JM')}</strong></div>)}</div>}
  {tab==='settings'&&<div className="admin-panel"><h2>Business contact & store settings</h2><p>Changes here update the production storefront. Bank account changes are logged. Never save online-banking passwords here.</p><div className="admin-form-grid">
  {([['phone','Business telephone'],['whatsapp','WhatsApp Business number'],['email','Customer-service email'],['instagram','Instagram URL'],['facebook','Facebook URL'],['location','Business location'],['contact_hours','Contact hours'],['delivery_information','Delivery details'],['pickup_information','Pickup details'],['policies','Store policies']] as const).map(([k,label])=><label key={k}>{label}<input value={textVal(settings[k])} onChange={e=>setSettings({...settings,[k]:e.target.value})}/></label>)}

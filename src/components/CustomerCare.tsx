@@ -65,7 +65,7 @@ export function CustomerCare(){
   const context={products,live:false,preview:demo,paused:merchant.paused,delivery:merchant.delivery};
   if(sensitive(q)){v.end();setLines(old=>[...old.slice(-18),{role:'assistant',content:'Please do not share private information here. Our team can help securely through the contact page.',path:'/contact',mode:'guide'}]);return;}
   const action=bagIntent(q);setBagAction(action);const selection=shoppingSelection(q,lines,demo?products:verifiedProducts||[]);setCards(selection.map(p=>p.id));setQty(requestedQuantity(q));
-  const next:Line[]=[...lines.slice(-6),{role:'user',content:q}];setLines(old=>[...old.slice(-18),{role:'user',content:q}]);setBusy(true);
+  const next:Line[]=[...lines.slice(-10),{role:'user',content:q}];setLines(old=>[...old.slice(-18),{role:'user',content:q}]);setBusy(true);
   let result=fallback(jamaicanQuestion(q),context,lines);const controller=new AbortController();active.current=controller;
   try{
    if(action)result={mode:'guide',answer:action==='remove'?'Choose the item below and confirm how many to remove. I will not change your bag until you confirm.':merchant.paused?'Ordering is currently paused.':'You can review your shopping bag before proceeding to checkout.'};
