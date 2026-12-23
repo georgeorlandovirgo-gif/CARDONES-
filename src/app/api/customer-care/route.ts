@@ -5,7 +5,7 @@ import {fallback,privateOrRisky,authoritativeGuide,type CareContext,type CareMes
 import {contextualQuestion} from '@/lib/care-knowledge';
 import {z} from 'zod';
 import {jamaicanQuestion} from '@/lib/cara-language';
-import {adaptivePrompt,adaptiveFacts,interpretAdaptive,boundedHistory,CARA_MODEL,CARA_OUTPUT_TOKENS} from '@/lib/cara-adaptive';
+import {adaptivePrompt,adaptiveFacts,reviewNaturalAnswer,boundedHistory,CARA_MODEL,CARA_OUTPUT_TOKENS} from '@/lib/cara-adaptive';
 import {coachingNotes} from '@/lib/server/cara-coaching';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -41,9 +41,9 @@ export async function POST(req:NextRequest){
    if(!bounded)return guide('input_budget');
    if(!await takeAiSlot(d1()))return guide('quota_denied');
    const result=await ai.run(CARA_MODEL,{messages:[{role:'system',content:system},...bounded,{role:'user',content:normalized}],max_tokens:CARA_OUTPUT_TOKENS,temperature:0.2});
-   const reviewed=interpretAdaptive(result?.response,normalized,context,bounded);
-   if(!reviewed)return guide('adaptive_quality');
-   console.info('Cara diagnostic','adaptive_success');
+   const reviewed=reviewNaturalAnswer(result?.response,bounded);
+   if(!reviewed)return guide('natural_answer_quality');
+   console.info('Cara diagnostic','natural_answer_success');
    return respond(reviewed);
   }catch{return guide('ai_execution_error');}
  }catch{return NextResponse.json({error:'Unable to answer. Please use the customer care guide.'},{status:400});}

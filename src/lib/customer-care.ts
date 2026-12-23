@@ -16,11 +16,39 @@ const available=(p:Product)=>p.variants.filter(v=>v.available&&v.stockCount!==0&
 // A greeting is conversational, not a request for a product consultation.
 export function socialReply(q:string):CareReply|null{
  const s=q.trim().toLowerCase().replace(/[’']/g,"'").replace(/[!?.]+$/g,'').trim();
+ if(/^(?:(?:hi|hello|hey)[, ]+)?(?:can|could|would|will) you (?:please )?(?:help|assist) me(?: (?:with )?(?:something|somthing|some thing|a question|an enquiry|an inquiry))?$/.test(s)||/^(?:i (?:need|want) (?:some )?help|i have a question|may i ask (?:you )?(?:a question|something))$/.test(s))return guide('Of course! What can I help you with?');
  if(/^(?:(?:hi|hello|hey|good (?:morning|afternoon|evening))[, ]+)?(?:how are you(?: doing)?|how's it going|how are things|how do you do|how are u|how r u)(?: today)?$/.test(s))return guide('I’m doing well, thank you for asking! How can I help you today?');
  if(/^(?:hi|hello|hey|good morning|good afternoon|good evening|wah gwaan|wagwan|wah gwan)$/.test(s))return guide('Hello! Welcome to Cardone’s. How can I help you today?');
  if(/^(?:thanks|thank you|thank you so much|many thanks|ok|okay|great|perfect)$/.test(s))return guide('You’re welcome! Let me know if there’s anything else I can help with.');
  return null;
 }
+// Recognise conversational corrections and buying goals before product nouns.
+// A mention of a product in a correction is not a selection.
+export const overseasQuestion='Are you looking for Cardone’s to arrange international shipping, or will you purchase in Jamaica and take or send the oils overseas yourself?';
+const overseas=/\b(?:overseas|abroad|international(?:ly)?|outside (?:of )?jamaica|foreign|usa|u\.s\.a\.?|united states|united kingdom|uk|canada|england|america|europe)\b/i;
+const acquire=/\b(?:buy|purchase|order|send|deliver\w*|ship\w*|get|take|bring|carry|gift|receive|oil|oils|package|bottle)\b/i;
+const correction=/^(?:did i (?:ever )?(?:tell|say|ask|mention)(?: you)?\b|i (?:did not|didn.t|never) (?:say|said|ask(?:ed)?|tell|told|want(?:ed)?|choose|chose|select(?:ed)?|mention(?:ed)?)\b|that(?:'s|’s| is) not what i (?:asked|said|meant)\b|you (?:misunderstood|assumed)\b|why (?:did|are) you (?:assume|assuming|recommend|recommending)\b|no[, ]+that(?:'s|’s| is) not what i\b)/i;
+export function conversationRepair(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
+ const prev=history.filter(m=>m.role==='user').at(-1)?.content||'';
+ if(correction.test(q.trim())){
+  const international=overseas.test(prev)&&acquire.test(prev);
+  return guide('Sorry, I shouldn’t assume what you want. '+(international?overseasQuestion:'Let’s start with what you need. Which oil or outcome did you have in mind?'));
+ }
+ const recent=history.at(-1)?.role==='assistant'?history.at(-1)!.content:'';
+ if(recent.includes(overseasQuestion)){
+  if(/\b(?:ship|deliver|send|arrange)\b/i.test(q)&&!/\b(?:myself|on my own|i will|i can|take it|take them)\b/i.test(q))return guide('Our published delivery options cover Jamaica. International shipping is not currently confirmed; contact our team before making arrangements. Which country would the oils need to reach?','/contact');
+  if(/\b(?:myself|on my own|i will|i can|take it|take them|carry|collect|pick up)\b/i.test(q))return guide('Understood. You can plan to collect or arrange local delivery in Jamaica, subject to availability'+(c.paused?', although ordering is currently paused':'')+'. Which oil would you like, or would you prefer help choosing one?','/shop');
+  if(overseas.test(q))return guide('Our published delivery options cover Jamaica. I cannot confirm international shipping to that destination. Please contact Cardone’s before paying or arranging delivery.','/contact');
+ }
+ if(overseas.test(q)&&acquire.test(q)&&!/\b(?:hair (?:growth|care)|skin care|apply|ingredients|benefits)\b/i.test(q)){
+  if(/\b(?:ship|deliver\w*)\b/i.test(q)&&!/\b(?:myself|on my own)\b/i.test(q))return guide('Our published delivery options cover Jamaica. International shipping is not currently confirmed; please contact Cardone’s to discuss your destination before paying.','/contact');
+  return guide(overseasQuestion);
+ }
+ // Do not turn an unspecified purchase request into a castor-oil price quote.
+ if(/\b(?:buy|purchase|order)\b/i.test(q)&&!productIds(q).length&&/\b(?:oil|oils|products?|bottles?)\b/i.test(q)&&!/\b(?:price|prices|stock|available|availability|how much|cost|checkout|payment|invoice|track|delivery|shipping|compare|how (?:do|can) i (?:buy|order|purchase))\b/i.test(q))return guide('Certainly. Do you already know which oil you want, or would you like help choosing one?');
+ return null;
+}
+
 export function deliveryReply(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
  if(!deliveryIntent(q,history))return null;
  const previous=history.slice(-3).reverse().find(m=>m.role==='user'&&directDeliveryIntent(m.content));
@@ -169,6 +197,7 @@ export function consultationReply(q:string,c:CareContext,history:readonly CareMe
 export function authoritativeGuide(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
  if(privateOrRisky(q))return fallback(q,c,history);
  const social=socialReply(q);if(social)return social;
+ const repair=conversationRepair(q,c,history);if(repair)return repair;
  const shipping=deliveryReply(q,c,history);if(shipping)return shipping;
  const packaging=packagingCareReply(q,history);if(packaging)return packaging;
  if(/\b(?:best[ -]?sell\w*|top[ -]?sell\w*|most popular|most purchased|sells? the most)\b/i.test(q))return consultationReply(q,c,history);
@@ -187,6 +216,7 @@ export function authoritativeGuide(q:string,c:CareContext,history:readonly CareM
 export function playbookGuide(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
  if(privateOrRisky(q))return fallback(q,c,history);
  const social=socialReply(q);if(social)return social;
+ const repair=conversationRepair(q,c,history);if(repair)return repair;
  const shipping=deliveryReply(q,c,history);if(shipping)return shipping;
  const practical=packagingCareReply(q,history);if(practical)return practical;
  const consultation=consultationReply(q,c,history);if(consultation)return consultation;
@@ -229,6 +259,7 @@ export function fallback(q:string,c:CareContext,history:readonly CareMessage[]=[
  if(privateOrRisky(q)&&(!/\b(?:track|tracking|order status|returns?|refund)\b/i.test(q)||/swallow|ingest|drink|severe|difficulty breathing|swelling|allerg|rash|burning|pregnan|baby|infant|child|toddler|eczema|acne|alopecia|hair loss|bald|hair growth/i.test(q))){const direct=safeReply(q,c);if(direct)return direct;}
  if(sensitive(q))return safeReply(q,c)!;
  const social=socialReply(q);if(social)return social;
+ const repair=conversationRepair(q,c,history);if(repair)return repair;
  // New delivery intent must take precedence over the product consultation.
  if(!privateOrRisky(q)){const shipping=deliveryReply(q,c,history);if(shipping)return shipping;}
  const practical=packagingCareReply(q,history);if(practical)return practical;
