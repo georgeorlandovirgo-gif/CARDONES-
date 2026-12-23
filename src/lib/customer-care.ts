@@ -164,6 +164,24 @@ export function consultationReply(q:string,c:CareContext,history:readonly CareMe
  return null;
 }
 
+// The adaptive route reserves deterministic answers for authoritative facts and
+// validated safety procedures. Consultation scripts remain available offline.
+export function authoritativeGuide(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
+ if(privateOrRisky(q))return fallback(q,c,history);
+ const social=socialReply(q);if(social)return social;
+ const shipping=deliveryReply(q,c,history);if(shipping)return shipping;
+ const packaging=packagingCareReply(q,history);if(packaging)return packaging;
+ if(/\b(?:best[ -]?sell\w*|top[ -]?sell\w*|most popular|most purchased|sells? the most)\b/i.test(q))return consultationReply(q,c,history);
+ const query=contextualQuestion(q,history);
+ // Do not use an inferred recommendation as an official product claim.
+ if(/\b(?:blend|mix|combine|ratio|ingredients?|purity|pure|cold.pressed|organic|dilut\w*|rosemary|essential oil|how often|how to use|benefits?)\b/i.test(q)){
+  const k=knowledgeAnswer(query,c.products);if(k)return guide(k.answer,k.path);
+ }
+ const notBusiness=/\b(?:clean\w*|wash|stain\w*|spill\w*|remove|blend|mix|apply|drops?|hair care|skin care|recycl\w*|refill|storage|shelf life|travel|gift)\b/i;
+ if(!notBusiness.test(q)&&/\b(?:price|prices|pricing|cost|stock|availability|available|discount|coupon|promotion|buy|purchase|for sale|sell|jmd|dollars|checkout|invoice|bank transfer|payment|pay|track|tracking|return policy|refund policy|privacy policy|phone|telephone|email|whatsapp|contact|human|wholesale|bulk purchase|business partnership)\b|\bhow much (?:is|are|for)\b/i.test(q))return playbookGuide(q,c,history);
+ return null;
+}
+
 // Shared deterministic toolbox. These routes do not spend AI quota, and the
 // generative model cannot override verified business policies or consultations.
 export function playbookGuide(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
@@ -204,6 +222,9 @@ export function practicalClarification(q:string,history:readonly CareMessage[]=[
 
 export function fallback(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply{
  const query=contextualQuestion(q,history);
+ // An explicit private tracking enquiry gets the secure tracking page, not a
+ // generic contact response. Never request the tracking credentials in chat.
+ if(/^\s*where is my order[?.! ]*$/i.test(q))return guide('Use Track Your Order with the invoice reference and private tracking code from your confirmation. Keep both private. I cannot look up your order in this chat.','/track-order');
  // Privacy, emergencies and medical queries always take precedence.
  if(privateOrRisky(q)&&(!/\b(?:track|tracking|order status|returns?|refund)\b/i.test(q)||/swallow|ingest|drink|severe|difficulty breathing|swelling|allerg|rash|burning|pregnan|baby|infant|child|toddler|eczema|acne|alopecia|hair loss|bald|hair growth/i.test(q))){const direct=safeReply(q,c);if(direct)return direct;}
  if(sensitive(q))return safeReply(q,c)!;
