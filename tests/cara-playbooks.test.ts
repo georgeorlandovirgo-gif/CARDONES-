@@ -44,7 +44,10 @@ test('practical guide and new-topic reset preserve previous bottle repair',()=>{
  assert.match(playbookGuide('For refilling bottles for sale',c,h)!.answer,/validated cleaning/);
  assert.match(playbookGuide('What is the price of castor oil?',c,h)!.answer,/1,800/);
 });
-test('offline practical questions clarify rather than guess',()=>{
+test('both live and offline practical questions clarify rather than guess',()=>{
+ assert.match(playbookGuide('I accidentally spilled some castor oil. How can I remove the stain?',c)!.answer,/What did the oil spill onto/);
+ assert.equal(playbookGuide('I spilled castor oil on a cotton shirt, how do I clean it?',c),null);
+ assert.match(playbookGuide('Can I take this oil on a flight?',c)!.answer,/hand luggage or checked luggage/);
  assert.match(fallback('I spilled castor oil, how can I remove the stain?',c).answer,/What did the oil spill onto/);
  assert.match(fallback('Can I take this oil on a flight?',c).answer,/hand luggage or checked luggage/);
  assert.match(fallback('Can I bring castor oil in carry-on luggage?',c).answer,/don’t have verified guidance/);
