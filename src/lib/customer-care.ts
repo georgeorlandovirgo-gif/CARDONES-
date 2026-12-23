@@ -143,6 +143,42 @@ export function consultationReply(q:string,c:CareContext,history:readonly CareMe
  return null;
 }
 
+// Shared deterministic toolbox. These routes do not spend AI quota, and the
+// generative model cannot override verified business policies or consultations.
+export function playbookGuide(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
+ if(privateOrRisky(q))return fallback(q,c,history);
+ const practical=packagingCareReply(q,history);if(practical)return practical;
+ const consultation=consultationReply(q,c,history);if(consultation)return consultation;
+ const shipping=deliveryReply(q,c,history);if(shipping)return shipping;
+ const query=contextualQuestion(q,history);
+ const notBusiness=/\b(?:clean\w*|wash|stain\w*|spill\w*|remove|blend|mix|apply|drops?|hair care|skin care|recycl\w*|refill|storage|shelf life|travel|gift)\b/i;
+ // Only explicit transactional requests bypass the model; "how much oil to
+ // apply" and "what size bottle can I travel with" are not sales enquiries.
+ const sales=/\b(?:price|prices|pricing|cost|stock|availability|available|discount|buy|purchase|for sale|sell|selling|sold|jmd|dollars)\b|\bhow much (?:is|are|for)\b/i;
+ if(/\b(?:discount|coupon|promo code|promotion)\b/i.test(q)&&!notBusiness.test(q))return guide('I cannot confirm an active discount or promotion. Please check the current shop or contact Cardone’s for any offers.','/shop');
+ if(sales.test(query)&&!notBusiness.test(q)&&!/\b(?:best[ -]?sell\w*|most popular|why|how (?:can|do) i sell)\b/i.test(q))return safeReply(query,c);
+ if(/\b(?:where is my order|track(?:ing)? (?:my |an? |the )?order|order status|verify my payment|already paid|checkout|invoice|bank transfer|payment method|pay(?:ment)? options?|how (?:do|can) i (?:pay|order)|returns? policy|refund policy|privacy policy)\b/i.test(q)&&!notBusiness.test(q))return fallback(q,c,history);
+ if(/\b(?:phone|telephone|email|whatsapp|contact|speak to|human|wholesale|bulk purchase|business partnership)\b/i.test(q)&&!notBusiness.test(q)){
+  const official=safeReply(query,c);if(official?.path==='/contact')return official;
+ }
+ return null;
+}
+
+// If free AI is unavailable, ask an actionable clarification rather than
+// pretending the static guide knows every possible practical situation.
+export function practicalClarification(q:string,history:readonly CareMessage[]=[]):CareReply|null{
+ const previous=history.at(-1)?.role==='assistant'?history.at(-1)!.content:'';
+ const topics=[
+  {match:/\b(?:stain\w*|spill\w*)\b/i,known:/\b(?:clothes|clothing|fabric|cotton|silk|carpet|floor|wood|tile|counter|skin|hair)\b/i,ask:'What did the oil spill onto — clothing, carpet, a hard surface, or something else?'},
+  {match:/\b(?:travel|flight|airport|luggage|aeroplane|airplane)\b/i,known:/\b(?:carry.on|checked|hold|hand luggage|cabin)\b/i,ask:'Are you planning to carry the oil in your hand luggage or checked luggage?'},
+  {match:/\b(?:storage|store it|refrigerat\w*|freez\w*|temperature|shelf life|expir\w*|rancid|smell|odou?r|changed colou?r)\b/i,known:/\b(?:castor|coconut|jojoba|olive|avocado|palm|rosemary)\b/i,ask:'Which oil are you asking about, and what are you trying to check — storage, shelf life, or a change in its appearance or smell?'},
+  {match:/\b(?:gift|birthday)\b/i,known:/\b(?:hair|skin|budget|dry|conditioning)\b/i,ask:'Is the gift mainly for hair care or skin care, and what would you like it to help with?'}
+ ];
+ const topic=topics.find(t=>t.match.test(q));
+ if(topic&&!topic.known.test(q)&&!previous.includes(topic.ask))return guide(topic.ask);
+ return null;
+}
+
 export function fallback(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply{
  const query=contextualQuestion(q,history);
  // Privacy, emergencies and medical queries always take precedence.
@@ -152,7 +188,7 @@ export function fallback(q:string,c:CareContext,history:readonly CareMessage[]=[
  const consultation=consultationReply(q,c,history);if(consultation)return consultation;
  const s=query.toLowerCase();
  // Novel practical questions are not product-description or price requests. In guide mode, admit the limitation.
- if(/\b(?:stain|spill|spilled|airplane|aeroplane|airport|flight|luggage|travel|refrigerat\w*|freez\w*|shelf life|expir\w*|rancid|smell|odour|odor|gift|birthday|temperature|storage|store it|changed colou?r)\b/i.test(query)&&!/\b(?:solid|harden|melt)\b/i.test(query))return guide('That is a practical product-care question. I do not have verified guidance for that specific situation in the offline guide. Please contact Cardone’s for product-specific advice.','/contact');
+ if(/\b(?:stain|spill|spilled|airplane|aeroplane|airport|flight|luggage|travel|refrigerat\w*|freez\w*|shelf life|expir\w*|rancid|smell|odour|odor|gift|birthday|temperature|storage|store it|changed colou?r)\b/i.test(query)&&!/\b(?:solid|harden|melt)\b/i.test(query))return practicalClarification(q,history)||guide('I don’t have verified guidance for that specific situation in the offline guide. Please contact Cardone’s for product-specific advice.','/contact');
  const packaging=safeReply(query,c);if(/\b(?:bottles?|containers?|packaging|glass jars?)\b/i.test(query)&&/\b(?:empty|finished|finish|used up|run out|ran out|reuse|recycle|recycling|repurpose|dispose|disposal|throw away|refill|return|clean|wash|done)\b/i.test(query)&&packaging)return packaging;
  // Product-specific topics take priority over ambiguous words such as "bottle" or "how much".
  const specific=/\b(?:mix|blend|combine|ratio|ingredients?|pure|purity|organic|cold.pressed|benefits?|solid|harden|melt|how often|how long|how many drops|how to use|apply|application|research|evidence|routine|daily|weekly|tracking|track|returns?|privacy|credit card|debit card)\b/i.test(query);
