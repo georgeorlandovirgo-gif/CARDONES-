@@ -69,3 +69,14 @@ test('model receives knowledge irrespective of sale status and cannot invent sto
  for(const bad of ['We currently have limited stock of Golden Jojoba Oil.','Castor Oil is available.','These are our popular oils.','Use castor oil as a treatment for dry skin.'])assert.equal(reviewNaturalAnswer(bad,[]),null,bad);
  assert.ok(boundedHistory([],adaptivePrompt('Skin care',[],adaptiveFacts(c,'Skin care'),[]),'Skin care'));
 });
+
+test('multi-oil follow-up adds directions and then benefits, without restating the overview',()=>{
+ const h:CareMessage[]=[{role:'user',content:'Skin care'},{role:'assistant',content:'Extra Virgin Olive Oil, Golden Jojoba Oil, Avocado Oil and Castor Oil.'}];
+ const q='Tell me about the other oils when they become available I will buy one';
+ const first=authoritativeGuide(q,c,h)!;
+ const history:CareMessage[]=[...h,{role:'user',content:q},{role:'assistant',content:first.answer}];
+ const next=authoritativeGuide('Give me more details on them',c,history)!;
+ assert.notEqual(first.answer,next.answer);assert.match(next.answer,/How to use the oils in a routine/);assert.match(next.answer,/fragrance-free cream/);assert.match(next.answer,/patch test/i);assert.doesNotMatch(next.answer,/Castor Oil|J\$/);
+ const final=authoritativeGuide('Give me more details on the oils',c,[...history,{role:'user',content:'Give me more details on them'},{role:'assistant',content:next.answer.slice(0,700)}])!;
+ assert.notEqual(final.answer,next.answer);assert.match(final.answer,/cosmetic benefits/);assert.match(final.answer,/Golden Jojoba Oil/);
+});
