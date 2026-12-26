@@ -1,8 +1,9 @@
 import type {Product} from './catalog';
-import {productIds} from './care-knowledge';
+import {productIds,catalogueInformationIntent} from './care-knowledge';
 import {jamaicanQuestion} from './cara-language';
 export function shoppingSelection(raw:string,history:readonly {role:string;content:string}[],products:Product[]){
  const q=jamaicanQuestion(raw).toLowerCase();
+ if(catalogueInformationIntent(q))return [];
  if(!/\b(show|buy|add|put|remove|take|cheaper|price|cost|available|bag|cart|compare)\b/.test(q))return [];
  if(/\b(?:overseas|abroad|international|worldwide|outside jamaica|take care|did i|i never|i didn.t|i did not|not what i|you assumed)\b/.test(q))return [];
  if(!productIds(q).length&&/\b(?:buy|purchase)\b/.test(q)&&! /\b(?:it|them|one|that|two|bag|cart|available|price|cost|show|compare)\b/.test(q))return [];

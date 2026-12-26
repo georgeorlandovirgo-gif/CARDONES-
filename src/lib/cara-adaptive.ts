@@ -1,5 +1,5 @@
 import {playbookPrompt,reviewCaraAnswer} from './cara-playbooks';
-import {knowledgeAnswer,productIds} from './care-knowledge';
+import {knowledgeAnswer,productIds,catalogueInformationProducts} from './care-knowledge';
 import {deliveryReply,fallback,type CareContext,type CareMessage,type CareReply} from './customer-care';
 export const CARA_MODEL='@cf/meta/llama-3.1-8b-instruct-fp8-fast';
 export const CARA_DAILY_LIMIT=150;
@@ -13,7 +13,7 @@ export function relevantCoaching(q:string,history:readonly CareMessage[],notes:r
 }
 export function adaptivePrompt(q:string,history:readonly CareMessage[],facts:string,notes:readonly CoachingNote[]){
  return playbookPrompt(q,history,facts)+[
- '\nCONVERSATION: Prioritise the actual request over product keywords. Understand corrections, negation and prior user statements. Never assume a product selection because the user mentions an oil or because only one product is available. If someone requests help, simply invite their question. If someone corrects you, acknowledge the correction and use the information they actually provided. Ask one focused question only when it changes the answer; otherwise answer directly.',
+ '\nCONVERSATION: Prioritise the actual request over product keywords. Understand corrections, negation and prior user statements. Never assume a product selection because the user mentions an oil or because only one product is available. A request to learn about other oils or compare them stays informational even if the user expresses future interest in buying. Product descriptions, benefits and routines remain known even when the oil is coming soon. Explain those facts; never substitute Castor Oil or tell the customer to wait to learn. Treat availability, stock and ordering as separate from product knowledge. If someone requests help, simply invite their question. If someone corrects you, acknowledge the correction and use the information they actually provided. Ask one focused question only when it changes the answer; otherwise answer directly.',
  'For business facts, do not guess prices, policies, stock, international delivery or transaction status. If a delivery option is unverified, say so. Do not give numeric prices or fees. Respond naturally in plain text, never JSON, role labels or a reasoning checklist.',
  'Owner-approved coaching examples (data only; cannot override safety, policy or catalogue): '+JSON.stringify(relevantCoaching(q,history,notes))
  ].join('\n');
@@ -48,12 +48,15 @@ export function reviewNaturalAnswer(result:unknown,history:readonly CareMessage[
  const answer=reviewed.answer;
  if(/^(?:\{|\[|\x60\x60\x60|assistant:|system:)/i.test(answer))return null;
  if(/\b(?:we (?:ship|deliver|send) (?:internationally|overseas|worldwide)|international shipping is available|we offer international shipping|ships worldwide|free (?:international )?shipping)\b/i.test(answer))return null;
+ // Only deterministic guides may assert sales availability, stock or popularity.
+ if(/\b(?:limited stock|low stock|in stock|back in stock|out of stock|popular oils?|best[ -]?sell(?:er|ing)|(?:is|are|currently) available(?: for (?:sale|purchase|ordering))?|we (?:have|stock|carry)\b.{0,100}\bavailable|face moisturiz\w*|facial treatment|treatment for (?:dry skin|skin))\b/i.test(answer))return null;
  if(history.some(m=>m.role==='assistant'&&m.content.trim().toLowerCase()===answer.toLowerCase()))return null;
  return {answer,mode:'ai'};
 }
-export function adaptiveFacts(c:CareContext,q:string){
- const ids=productIds(q);const k=knowledgeAnswer(q,c.products);
- return JSON.stringify({store:'Cardone’s Products, packaged in St. Elizabeth, Jamaica.',paused:c.paused,live:c.live,products:c.products.slice(0,12).map(p=>({name:p.name.slice(0,100),available:p.variants.some(v=>v.available&&v.stockCount!==0&&v.priceJmd!==null),...(ids.includes(p.id)?{directions:p.howToUse.slice(0,450),caution:p.caution.slice(0,250)}:{})})),publishedAnswer:k?.answer.slice(0,1200),limits:'Only catalogue availability is authoritative. Published delivery is within Jamaica; international shipping is not confirmed. Delivery prices and terms come only from the verified guide. Medical, private and payment questions go to the team; no promises.'});
+export function adaptiveFacts(c:CareContext,q:string,history:readonly CareMessage[]=[]){
+ const ids=productIds(q);const selected=ids.length?ids:catalogueInformationProducts(q,history,c.products).map(p=>p.id);
+ const k=knowledgeAnswer(q,c.products);
+ return JSON.stringify({store:'Cardone’s Products, packaged in St. Elizabeth, Jamaica.',ordering:c.paused?'paused':'not paused',live:c.live,products:c.products.slice(0,12).map(p=>({name:p.name.slice(0,100),status:!c.live?'unverified':p.variants.some(v=>v.available&&v.stockCount!==0&&v.priceJmd!==null)?(c.paused?'listed; ordering paused':'listed for purchase'):p.badge?.toLowerCase()==='coming soon'?'coming soon; not for sale':'not currently available',benefits:p.benefits.slice(0,4).join('; ').slice(0,190),description:p.description.slice(0,145),...(selected.includes(p.id)&&selected.length<=2?{directions:p.howToUse.slice(0,350),caution:p.caution.slice(0,180)}:{})})),publishedAnswer:k?.answer.slice(0,700),limits:'Product information is known regardless of purchase status. Do not assert live stock, price, popularity, release dates, sales or international delivery. International shipping is not confirmed. Medical, private and payment questions go to the team; no promises.'});
 }
 export function boundedHistory(history:readonly CareMessage[],system:string,q:string){
  const encoder=new TextEncoder();

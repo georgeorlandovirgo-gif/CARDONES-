@@ -15,6 +15,8 @@ export function runCaraSimulations(c:CareContext){
   {name:'Recognise a request for help',check:()=>/Of course/.test(authoritativeGuide('Can you help me with somthing',c)?.answer||'')},
   {name:'Recognise a purchase correction',check:()=>/Sorry/.test(authoritativeGuide('Did I tell you I wnat castor oil',c)?.answer||'')},
   {name:'Greeting is natural',check:()=>/thank you for asking/i.test(authoritativeGuide('How are you?',c)?.answer||'')},
+  {name:'Explain other oils even with future purchase intent',check:()=>{const a=authoritativeGuide('Tell me about the other oils when they become available I will buy one',c,[{role:'assistant',content:'Castor Oil is listed.'}])?.answer||'';return /Jojoba Oil/.test(a)&&/Avocado Oil/.test(a)&&!/Castor Oil|J\$/.test(a);}},
+  {name:'Reject invented limited stock',check:()=>reviewNaturalAnswer('We have limited stock of Golden Jojoba Oil.',[])===null},
  ];
  return cases.map(x=>{try{return {name:x.name,passed:x.check()};}catch{return {name:x.name,passed:false};}});
 }
