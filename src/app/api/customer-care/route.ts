@@ -36,7 +36,7 @@ export async function POST(req:NextRequest){
   try{
    try{await rateLimit(req,'customer-care');}catch{return guide('rate_limit_or_error');}
    const notes=await coachingNotes(d1(),true).catch(()=>[]);
-   const system=adaptivePrompt(normalized,history,adaptiveFacts(context,q),notes);
+   const system=adaptivePrompt(normalized,history,adaptiveFacts(context,q,history),notes);
    const bounded=boundedHistory(history,system,normalized);
    if(!bounded)return guide('input_budget');
    if(!await takeAiSlot(d1()))return guide('quota_denied');

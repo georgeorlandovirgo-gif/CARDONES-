@@ -36,3 +36,36 @@ test('natural response contract accepts useful answers with existing safeguards'
  assert.equal(reviewNaturalAnswer('Try a gentle conditioner and reduce heat styling.',[])?.mode,'ai');
  for(const bad of ['It costs J$1,800.','We ship worldwide.','Send your OTP to me.','{"answer":"hello"}','This oil cures eczema.'])assert.equal(reviewNaturalAnswer(bad,[]),null,bad);
 });
+
+test('coming-soon oils have known benefits, independent of purchase intent',()=>{
+ const h:CareMessage[]=[{role:'user',content:'Skin care'},{role:'assistant',content:'Extra Virgin Olive Oil, Golden Jojoba Oil, and Avocado Oil are coming soon. Castor Oil is listed.'}];
+ for(const q of ['Tell me bout the other oils ..when they become available I will buy one','Tell me about the alternatives; I might purchase one later','Give me information about the other oils']){
+  for(const a of [authoritativeGuide(q,c,h),fallback(q,c,h),playbookGuide(q,c,h)]){
+   assert.match(a!.answer,/Golden Jojoba Oil/);assert.match(a!.answer,/Avocado Oil/);assert.match(a!.answer,/Extra Virgin Olive Oil/);
+   assert.match(a!.answer,/coming soon/);assert.match(a!.answer,/No confirmed launch dates/);
+   assert.doesNotMatch(a!.answer,/Castor Oil|J\$|limited stock|available now/);
+  }
+  assert.deepEqual(shoppingSelection(q,h,products),[]);
+ }
+ const broken:CareMessage[]=[...h,{role:'user',content:'Tell me bout the other oils ..when they become available I will buy one'},{role:'assistant',content:'Castor Oil: 5 fl oz · 148 mL — J$1,800 Ordering is currently paused.'}];
+ for(const q of ['Give me more details on them','Give me more details on the oils','What are their benefits?']){
+  const a=authoritativeGuide(q,c,broken)!;
+  assert.match(a.answer,/Golden Jojoba Oil/);assert.match(a.answer,/Avocado Oil/);assert.doesNotMatch(a.answer,/Castor Oil|J\$|reliable answer/);
+ }
+});
+test('specific coming-soon oils, full catalogue, skin care and availability are separately answered',()=>{
+ for(const [q,expected] of [['Tell me about jojoba oil','Golden Jojoba Oil'],['Give me more details on avocado oil','Avocado Oil'],['Learn about each oil','Rosemary Oil'],['Skin care','Golden Jojoba Oil']]){
+  const a=authoritativeGuide(q,c)!;assert.match(a.answer,new RegExp(expected));assert.match(a.answer,/coming soon/);assert.doesNotMatch(a.answer,/limited stock|available now/);
+ }
+ assert.match(authoritativeGuide('How much is castor oil?',c)!.answer,/1,800/);
+ assert.match(authoritativeGuide('Is jojoba oil available?',c)!.answer,/Not currently available/);
+ assert.match(authoritativeGuide('Tell me about olive oil',c)!.answer,/not recommended for regular skin application/);
+});
+test('model receives knowledge irrespective of sale status and cannot invent stock',()=>{
+ const facts=JSON.parse(adaptiveFacts(c,'Skin care'));
+ assert.match(facts.products.find((p:{name:string})=>p.name.includes('Jojoba')).benefits,/Moisturizes dry skin/);
+ assert.match(facts.products.find((p:{name:string})=>p.name.includes('Jojoba')).status,/coming soon/);
+ assert.match(facts.products.find((p:{name:string})=>p.name==='Castor Oil').status,/ordering paused/);
+ for(const bad of ['We currently have limited stock of Golden Jojoba Oil.','Castor Oil is available.','These are our popular oils.','Use castor oil as a treatment for dry skin.'])assert.equal(reviewNaturalAnswer(bad,[]),null,bad);
+ assert.ok(boundedHistory([],adaptivePrompt('Skin care',[],adaptiveFacts(c,'Skin care'),[]),'Skin care'));
+});

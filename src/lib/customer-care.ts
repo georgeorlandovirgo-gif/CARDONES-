@@ -1,5 +1,5 @@
 import {businessContact,businessContactText} from './business-contact';
-import {knowledgeAnswer,relevantFacts,contextualQuestion,productIds} from './care-knowledge';
+import {knowledgeAnswer,relevantFacts,contextualQuestion,productIds,catalogueInformation} from './care-knowledge';
 import type {Product} from './catalog';
 import {ZIP_MAIL_BASE_RATES_JMD as rates} from './zip-mail';
 import {deliveryIntent,deliveryPlace,deliveryChoiceQuestion,directDeliveryIntent} from './cara-intent';
@@ -197,6 +197,7 @@ export function consultationReply(q:string,c:CareContext,history:readonly CareMe
 export function authoritativeGuide(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
  if(privateOrRisky(q))return fallback(q,c,history);
  const social=socialReply(q);if(social)return social;
+ if(!privateOrRisky(q)){const info=catalogueInformation(q,history,c.products,c);if(info)return guide(info.answer,info.path);}
  const repair=conversationRepair(q,c,history);if(repair)return repair;
  const shipping=deliveryReply(q,c,history);if(shipping)return shipping;
  const packaging=packagingCareReply(q,history);if(packaging)return packaging;
@@ -216,6 +217,7 @@ export function authoritativeGuide(q:string,c:CareContext,history:readonly CareM
 export function playbookGuide(q:string,c:CareContext,history:readonly CareMessage[]=[]):CareReply|null{
  if(privateOrRisky(q))return fallback(q,c,history);
  const social=socialReply(q);if(social)return social;
+ if(!privateOrRisky(q)){const info=catalogueInformation(q,history,c.products,c);if(info)return guide(info.answer,info.path);}
  const repair=conversationRepair(q,c,history);if(repair)return repair;
  const shipping=deliveryReply(q,c,history);if(shipping)return shipping;
  const practical=packagingCareReply(q,history);if(practical)return practical;
@@ -259,6 +261,7 @@ export function fallback(q:string,c:CareContext,history:readonly CareMessage[]=[
  if(privateOrRisky(q)&&(!/\b(?:track|tracking|order status|returns?|refund)\b/i.test(q)||/swallow|ingest|drink|severe|difficulty breathing|swelling|allerg|rash|burning|pregnan|baby|infant|child|toddler|eczema|acne|alopecia|hair loss|bald|hair growth/i.test(q))){const direct=safeReply(q,c);if(direct)return direct;}
  if(sensitive(q))return safeReply(q,c)!;
  const social=socialReply(q);if(social)return social;
+ if(!privateOrRisky(q)){const info=catalogueInformation(q,history,c.products,c);if(info)return guide(info.answer,info.path);}
  const repair=conversationRepair(q,c,history);if(repair)return repair;
  // New delivery intent must take precedence over the product consultation.
  if(!privateOrRisky(q)){const shipping=deliveryReply(q,c,history);if(shipping)return shipping;}

@@ -4,7 +4,7 @@ import {blends,blendAmounts} from './oil-blends';
 export type KnowledgeAnswer={answer:string;path:string};
 const aliases:Record<string,string[]>={castor:['castor','caster','casta'],coconut:['coconut','coco nut','cocunut'],olive:['olive','oliv'],jojoba:['jojoba','jojoba oil','jojoba','joba','hohoba'],avocado:['avocado','avacado','pear oil'],palm:['palm'],rosemary:['rosemary','rosemerry','rosemarry','rosemary essential']};
 export function normalizeQuestion(q:string){return q.toLowerCase().normalize('NFKD').replace(/[’']/g,'').replace(/[^a-z0-9.\s-]/g,' ').replace(/\s+/g,' ').trim();}
-export function productIds(q:string){const s=' '+normalizeQuestion(q)+' ';return Object.entries(aliases).filter(([,names])=>names.some(n=>s.includes(' '+n+' '))).map(([id])=>id);}
+export function productIds(q:string){const s=' '+normalizeQuestion(q).replace(/[.-]/g,' ')+' ';return Object.entries(aliases).filter(([,names])=>names.some(n=>s.includes(' '+n+' '))).map(([id])=>id);}
 export function contextualQuestion(q:string,history:readonly {role:string;content:string}[]=[]){
  const s=normalizeQuestion(q);
  if(productIds(q).length>=2)return q;
@@ -89,4 +89,91 @@ export function knowledgeAnswer(q:string,products:Product[]):KnowledgeAnswer|nul
 export function relevantFacts(q:string,products:Product[]){
  const ids=productIds(q);const selected=ids.length?products.filter(p=>ids.includes(p.id)):products;
  return {answer:knowledgeAnswer(q,products),products:selected.map(p=>({name:p.name,description:p.description,benefits:p.benefits,howToUse:p.howToUse,caution:p.caution})),routines:oilRoutines.filter(r=>selected.some(p=>p.slug===r.slug)).map(r=>({name:r.name,when:r.when,steps:r.steps,tip:r.extra,evidence:r.note})).slice(0,ids.length?3:2)};
+}
+
+
+// A request to learn about an oil is independent of whether it can be bought.
+// Keep this intent shared by guide routing and the shopping UI.
+type CatalogueTurn={role:string;content:string};
+export function catalogueInformationIntent(q:string){
+ const s=normalizeQuestion(q);
+ if(/\b(?:delivery|shipping|courier|refund|payment|order status|price|prices|pricing|cost|costs|discount|ingredients?|composition|purity|blend|mix|dilut\w*|research|evidence|clean\w*|wash out|stain\w*|spill\w*|storage|shelf life|tracking|wholesale|overseas|international|abroad)\b/.test(s))return false;
+ return /\b(?:tell me (?:more )?(?:about|bout|abou)|(?:more |further |some )?(?:details|information|info|facts) (?:on|about|of)|(?:learn|know|read) (?:more )?(?:about|bout)|describe|explain|compare|differences? between|what (?:are|is) (?:the |their |its )?(?:benefits|advantages|differences)|what (?:other |different )?oils (?:do you (?:have|offer)|are there)|(?:list|show) (?:me )?(?:all|each|the other|your) oils|(?:tell me|explain|elaborate) more|more (?:details|info|information)|what (?:are|is) (?:they|it) used for)\b/.test(s);
+}
+const pluralReference=/\b(?:them|those|these|they|their|other oils|the oils|each oil|all oils|your oils)\b/;
+const otherReference=/\b(?:other|alternatives?|rest|remaining)\b/;
+const catalogueSubject=/\b(?:oils?|products?|them|those|these|they|their|it|one|ones|alternatives?)\b/;
+// Resolve groups using both roles, but prefer what the customer requested over
+// an erroneous subsequent assistant recommendation. Never learn stock from chat.
+export function catalogueInformationProducts(q:string,history:readonly CatalogueTurn[],products:Product[]):Product[]{
+ const s=normalizeQuestion(q),explicit=productIds(q);
+ if(explicit.length)return products.filter(p=>explicit.includes(p.id));
+ const recent=history.slice(-8);
+ const latest=recent.at(-1);
+ const previousRequest=[...recent].reverse().find(m=>m.role==='user');
+ const skin= /\bskin care\b/.test(s)||recent.filter(m=>m.role==='user').slice(-3).some(m=>/\bskin care\b/.test(normalizeQuestion(m.content)));
+ const candidates=skin?products.filter(p=>p.category.includes('Skin')):products;
+ if(otherReference.test(s)){
+  const previouslyNamed=[...recent].reverse().find(m=>m.role==='user'&&productIds(m.content).length===1);
+  const assistantNames=latest?.role==='assistant'?productIds(latest.content):[];
+  const named=previouslyNamed?productIds(previouslyNamed.content):assistantNames;
+  const listed=named.filter(id=>products.some(p=>p.id===id&&p.variants.some(v=>v.available&&v.stockCount!==0&&v.priceJmd!==null)));
+  const excluded=named.length===1?named:listed;
+  return candidates.filter(p=>!excluded.includes(p.id));
+ }
+ if(/\b(?:all|each|every)\s+(?:the\s+)?oils?\b/.test(s))return candidates;
+ if(pluralReference.test(s)||/\b(?:more|elaborate)\b/.test(s)){
+  // Preserve the customer's prior "other oils" topic even if a mistaken
+  // price-only response intervened.
+  if(previousRequest&&catalogueInformationIntent(previousRequest.content)&& !productIds(previousRequest.content).length){
+   const priorSelection=catalogueInformationProducts(previousRequest.content,recent.slice(0,recent.lastIndexOf(previousRequest)),products);
+   if(priorSelection.length)return priorSelection;
+  }
+  const userIds=previousRequest?productIds(previousRequest.content):[];
+  if(userIds.length)return products.filter(p=>userIds.includes(p.id));
+  const assistantIds=latest?.role==='assistant'?productIds(latest.content):[];
+  if(assistantIds.length)return products.filter(p=>assistantIds.includes(p.id));
+ }
+ if(/\b(?:all|each|every|oils|products)\b/.test(s))return candidates;
+ if(catalogueSubject.test(s)&&latest?.role==='assistant'){
+  const ids=productIds(latest.content);if(ids.length===1)return products.filter(p=>ids.includes(p.id));
+ }
+ return [];
+}
+export function catalogueInformation(q:string,history:readonly CatalogueTurn[],products:Product[],state:{live:boolean;paused:boolean;preview?:boolean}):KnowledgeAnswer|null{
+ const s=normalizeQuestion(q);
+ const skinOnly=/^(?:skin care|skincare|skin|for (?:my )?skin|body care)[. ]*$/.test(s);
+ if(!skinOnly&&!catalogueInformationIntent(q))return null;
+ // Do not turn detail requests about other subjects into an oil discussion.
+ if(!skinOnly&&!productIds(q).length&&!catalogueSubject.test(s)&&!(/^(?:tell me more|more details|more info|more information|elaborate)[. ]*$/.test(s)&&history.at(-1)?.role==='assistant'&&productIds(history.at(-1)!.content).length))return null;
+ const selection=skinOnly?products.filter(p=>p.category.includes('Skin')):catalogueInformationProducts(q,history,products);
+ if(!selection.length){
+  if(!products.length&&/\boils?\b/.test(s))return answer('I cannot load our product information right now. You can still explore our published oil routines.','/faq');
+  return null;
+ }
+ const status=(p:Product)=>{
+  if(!state.live&&!state.preview)return 'availability unverified';
+  if(state.preview)return 'preview only';
+  const listed=p.variants.some(v=>v.available&&v.stockCount!==0&&v.priceJmd!==null);
+  return listed?'listed'+(state.paused?', ordering paused':' for purchase'):p.badge?.toLowerCase()==='coming soon'?'coming soon':'not currently available';
+ };
+ const skin=skinOnly||/\bskin\b/.test(s)||history.filter(m=>m.role==='user').slice(-3).some(m=>/\bskin care\b/.test(normalizeQuestion(m.content)));
+ const details=(p:Product)=>{
+  const r=oilRoutines.find(o=>o.slug===p.slug);
+  if(p.id==='olive')return 'Occasional pre-wash conditioning for dry hair; not recommended for regular skin application.';
+  if(p.id==='rosemary')return 'Scalp-care routine; formulation and directions pending. Never apply undiluted essential oil.';
+  if(skin){
+   if(p.id==='castor')return 'Rich oil to soften rough, dry skin and cuticles.';
+   if(p.id==='jojoba')return 'Light finish for dry skin and cuticles; also smooths hair.';
+   if(p.id==='avocado')return 'Rich after-bath care for dry areas such as elbows and knees.';
+  }
+  if(skin&&p.id==='coconut')return 'Body moisturising and pre-wash hair conditioning.';
+  if(skin&&p.id==='palm')return 'Rich conditioning for dry areas; may stain fabrics.';
+  return (r?.tag?r.tag+'; ':'')+p.benefits.slice(0,2).join(', ').toLowerCase()+'.';
+ };
+ if(selection.length===1){
+  const p=selection[0];return answer(p.name+' ('+status(p)+'). '+(p.id==='olive'?details(p)+' '+p.caution:p.description+' Benefits: '+p.benefits.join('; ')+'. '+p.howToUse+' '+p.caution)+' What else would you like to know about this oil?','/products/'+p.slug);
+ }
+ const lines=selection.map(p=>p.name+' — '+details(p)+' ('+status(p)+')');
+ return answer((skinOnly?'Of course! Here are our skin-care options and how they differ.':'Absolutely! Here is more about the oils, including those not yet on sale.')+'\n\n'+lines.join('\n\n')+'\n\n'+(selection.some(p=>status(p)==='coming soon')?'No confirmed launch dates. ':'')+(skin?'Are you looking to soften dry skin, or would you prefer a lighter, less oily finish?':'Which would you like to explore in more depth?'),'/faq');
 }
