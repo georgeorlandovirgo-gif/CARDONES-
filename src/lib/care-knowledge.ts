@@ -174,6 +174,25 @@ export function catalogueInformation(q:string,history:readonly CatalogueTurn[],p
  if(selection.length===1){
   const p=selection[0];return answer(p.name+' ('+status(p)+'). '+(p.id==='olive'?details(p)+' '+p.caution:p.description+' Benefits: '+p.benefits.join('; ')+'. '+p.howToUse+' '+p.caution)+' What else would you like to know about this oil?','/products/'+p.slug);
  }
- const lines=selection.map(p=>p.name+' — '+details(p)+' ('+status(p)+')');
- return answer((skinOnly?'Of course! Here are our skin-care options and how they differ.':'Absolutely! Here is more about the oils, including those not yet on sale.')+'\n\n'+lines.join('\n\n')+'\n\n'+(selection.some(p=>status(p)==='coming soon')?'No confirmed launch dates. ':'')+(skin?'Are you looking to soften dry skin, or would you prefer a lighter, less oily finish?':'Which would you like to explore in more depth?'),'/faq');
+ // Use the published directions to deepen a follow-up rather than repeating
+ // the overview. In skin-care conversations, prefer the specific body routine
+ // over a generic hair description. The status remains a separate fact.
+ const more=/\b(?:more|details|detailed|elaborate|in depth|how (?:are|is) (?:they|it) used|what (?:are|is) (?:they|it) used for)\b/.test(s)&&!otherReference.test(s);
+ const benefits=/\b(?:benefits|advantages)\b/.test(s);
+ const pastDetails=history.slice(-4).some(m=>m.role==='assistant'&&m.content.includes('How to use the oils in a routine:'));
+ const how=(p:Product)=>{
+  const r=oilRoutines.find(o=>o.slug===p.slug);
+  if(p.id==='olive')return 'For coarse or dry hair, smooth a small amount over mid-lengths and ends before shampooing and conditioning. Avoid regular use on skin.';
+  if(p.id==='rosemary')return 'Product-specific directions await formulation confirmation. Never use undiluted rosemary essential oil on skin.';
+  if(skin&&p.id==='jojoba')return r?.steps.find(([a])=>a==='Body care')?.[1]||p.howToUse;
+  if(skin&&p.id==='avocado')return 'After bathing, apply a fragrance-free cream to slightly damp skin, then a thin layer of oil over intact dry areas, if tolerated.';
+  if(skin&&p.id==='palm')return 'Warm a small amount between palms and smooth over dry skin. Protect light fabrics from possible stains.';
+  if(skin&&p.id==='castor')return 'Warm a few drops between your palms and massage sparingly onto intact dry skin or cuticles; it has a naturally rich texture.';
+  if(skin&&p.id==='coconut')return 'Massage a small amount onto intact skin. If solid in cooler weather, soften the sealed bottle in lukewarm water; never microwave.';
+  return p.howToUse;
+ };
+ const benefitText=(p:Product)=>p.id==='olive'||p.id==='rosemary'?details(p):p.benefits.join('; ')+'.';
+ const expanded=more&&!pastDetails&&!benefits;
+ const lines=selection.map(p=>p.name+' — '+(expanded?how(p):benefits||more&&pastDetails?benefitText(p):details(p))+' ('+status(p)+')');
+ return answer((expanded?'How to use the oils in a routine:':benefits||more&&pastDetails?'Here are the cosmetic benefits of those oils:':skinOnly?'Of course! Here are our skin-care options and how they differ.':'Absolutely! Here is more about the oils, including those not yet on sale.')+ '\n\n'+lines.join('\n\n')+'\n\n'+(expanded?'For external cosmetic use only; patch test first and stop if irritation develops. ':'')+(selection.some(p=>status(p)==='coming soon')?'No confirmed launch dates. ':'')+(skin?'Are you looking to soften dry skin, or would you prefer a lighter, less oily finish?':'Which would you like to explore in more depth?'),'/faq');
 }
